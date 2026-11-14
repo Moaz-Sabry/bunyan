@@ -61,3 +61,4 @@ export const catalogItems=sqliteTable('catalog_items',{
  deletedAt:text('deleted_at'),createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull(),
 });
 export const adminCredentialRevision=sqliteTable('admin_credential_revision',{id:integer('id').primaryKey(),revision:text('revision').notNull()});
+export const migrationControl=sqliteTable('migration_control',{id:integer('id').primaryKey(),frozen:integer('frozen',{mode:'boolean'}).notNull(),updatedAt:text('updated_at').notNull()});

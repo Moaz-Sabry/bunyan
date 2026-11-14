@@ -14,6 +14,8 @@ BEGIN
   IF EXISTS(SELECT 1 FROM entries e, jsonb_array_elements(bunyan_allocations(e)) a WHERE e.id<>OLD.id AND e.deleted_at IS NULL AND a->>'paymentId'=OLD.id) THEN RAISE EXCEPTION 'PAYMENT_HAS_LINKED_EXPENSES'; END IF;
   RETURN OLD;
  END IF;
+ IF jsonb_typeof(NEW.payment_allocations)<>'array' THEN RAISE EXCEPTION 'INVALID_PAYMENT_ALLOCATIONS'; END IF;
+ IF jsonb_array_length(NEW.payment_allocations)>0 AND (NEW.type<>'expense' OR (SELECT sum((a->>'amount')::bigint) FROM jsonb_array_elements(NEW.payment_allocations) a)<>NEW.amount OR (SELECT count(*) FROM jsonb_array_elements(NEW.payment_allocations))<>(SELECT count(DISTINCT a->>'paymentId') FROM jsonb_array_elements(NEW.payment_allocations) a) OR EXISTS(SELECT 1 FROM jsonb_array_elements(NEW.payment_allocations) a WHERE jsonb_typeof(a->'amount')<>'number' OR (a->>'amount') !~ '^[1-9][0-9]*$')) THEN RAISE EXCEPTION 'INVALID_PAYMENT_ALLOCATIONS'; END IF;
  IF NEW.deleted_at IS NOT NULL THEN
   IF TG_OP='UPDATE' AND EXISTS(SELECT 1 FROM entries e,jsonb_array_elements(bunyan_allocations(e)) a WHERE e.id<>NEW.id AND e.deleted_at IS NULL AND a->>'paymentId'=OLD.id) THEN RAISE EXCEPTION 'PAYMENT_HAS_LINKED_EXPENSES'; END IF;
   RETURN NEW;

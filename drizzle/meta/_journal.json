@@ -106,6 +106,13 @@
       "when": 1794689240968,
       "tag": "0014_admin_credential_revision",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1794689666293,
+      "tag": "0015_migration_control",
+      "breakpoints": true
     }
   ]
 }

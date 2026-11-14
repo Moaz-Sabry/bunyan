@@ -62,3 +62,4 @@ export const catalogItems=application.table('catalog_items',{
  deletedAt:text('deleted_at'),createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull(),
 });
 export const adminCredentialRevision=application.table('admin_credential_revision',{id:bigint('id',{mode:'number'}).primaryKey(),revision:text('revision').notNull()});
+export const attachmentObjects=application.table('attachment_objects',{objectKey:text('object_key').primaryKey(),dataBase64:text('data_base64').notNull(),sha256:text('sha256').notNull(),size:bigint('size',{mode:'number'}).notNull()});
