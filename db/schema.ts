@@ -60,3 +60,4 @@ export const catalogItems=sqliteTable('catalog_items',{
  id:text('id').primaryKey(),kind:text('kind').notNull(),name:text('name').notNull(),
  deletedAt:text('deleted_at'),createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull(),
 });
+export const adminCredentialRevision=sqliteTable('admin_credential_revision',{id:integer('id').primaryKey(),revision:text('revision').notNull()});

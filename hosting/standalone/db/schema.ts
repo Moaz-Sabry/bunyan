@@ -61,3 +61,4 @@ export const catalogItems=application.table('catalog_items',{
  id:text('id').primaryKey(),kind:text('kind').notNull(),name:text('name').notNull(),
  deletedAt:text('deleted_at'),createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull(),
 });
+export const adminCredentialRevision=application.table('admin_credential_revision',{id:bigint('id',{mode:'number'}).primaryKey(),revision:text('revision').notNull()});

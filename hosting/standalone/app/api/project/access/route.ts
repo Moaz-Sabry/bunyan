@@ -2,7 +2,7 @@ import {accessMetadata} from '../../../../lib/access-metadata';
 import {env} from '../../../../lib/runtime-env';
 import {projectRole,projectSession,projectIdentity} from '../../../../lib/project-role';
 import {getDb} from '../../../../db';
-import {auditEvents,projectLock,projectSessions,viewerAttempts,namedAdminPassword,projectUsers} from '../../../../db/schema';
+import {auditEvents,projectLock,projectSessions,viewerAttempts,namedAdminPassword,projectUsers,adminCredentialRevision} from '../../../../db/schema';
 import {eq,lt,sql} from 'drizzle-orm';
 import {z} from 'zod';
 import {lockConfig,projectUnlocked,sessionCookie,digest,randomToken,hashPassword,equalHash,cookieValue} from '../../../../lib/project-lock';
@@ -37,8 +37,10 @@ export async function POST(request:Request){
  if(managedOwner)return json({error:'اسم المستخدم أو كلمة المرور غير صحيحة.'},401);
  const attemptId=adminLogin?2:1;
  const [savedAdmin]=adminLogin?await db.select().from(namedAdminPassword).where(eq(namedAdminPassword.id,1)):[];
- const salt=adminLogin?(savedAdmin?.salt||vars.PROJECT_ADMIN_LOGIN_SALT):vars.PROJECT_VIEWER_PASSWORD_SALT;
- const expectedHash=adminLogin?(savedAdmin?.passwordHash||vars.PROJECT_ADMIN_LOGIN_HASH):vars.PROJECT_VIEWER_PASSWORD_HASH;
+ const [recovery]=adminLogin&&vars.PROJECT_ADMIN_CREDENTIAL_REVISION?await db.select().from(adminCredentialRevision).where(eq(adminCredentialRevision.id,1)):[];
+ const pendingReset=adminLogin&&!!vars.PROJECT_ADMIN_CREDENTIAL_REVISION&&recovery?.revision!==vars.PROJECT_ADMIN_CREDENTIAL_REVISION;
+ const salt=adminLogin?(pendingReset?vars.PROJECT_ADMIN_LOGIN_SALT:(savedAdmin?.salt||vars.PROJECT_ADMIN_LOGIN_SALT)):vars.PROJECT_VIEWER_PASSWORD_SALT;
+ const expectedHash=adminLogin?(pendingReset?vars.PROJECT_ADMIN_LOGIN_HASH:(savedAdmin?.passwordHash||vars.PROJECT_ADMIN_LOGIN_HASH)):vars.PROJECT_VIEWER_PASSWORD_HASH;
  const expectedUser=adminLogin?vars.PROJECT_ADMIN_USERNAME:vars.PROJECT_VIEWER_USERNAME;
  if(!salt||!expectedHash||!expectedUser)return json({error:'تعذر تسجيل الدخول بهذا الحساب.'},503);
  await db.insert(viewerAttempts).values({id:attemptId}).onConflictDoNothing();
@@ -47,6 +49,9 @@ export async function POST(request:Request){
  const candidate=await hashPassword(b.password||'',salt);
  if((b.username||'').trim()!==expectedUser||!equalHash(candidate,expectedHash)){
  await db.update(viewerAttempts).set({failures:sql`${viewerAttempts.failures}+1`,lockedUntil:attempt.failures>=4?Date.now()+60000:0}).where(eq(viewerAttempts.id,attemptId));return json({error:'اسم المستخدم أو كلمة المرور غير صحيحة.'},401);
+ }
+ if(pendingReset){
+ await db.batch([db.insert(namedAdminPassword).values({id:1,salt,passwordHash:expectedHash}).onConflictDoUpdate({target:namedAdminPassword.id,set:{salt,passwordHash:expectedHash}}),db.insert(adminCredentialRevision).values({id:1,revision:vars.PROJECT_ADMIN_CREDENTIAL_REVISION!}).onConflictDoUpdate({target:adminCredentialRevision.id,set:{revision:vars.PROJECT_ADMIN_CREDENTIAL_REVISION!}}),db.delete(projectSessions).where(eq(projectSessions.role,'admin_user')),db.insert(auditEvents).values({id:crypto.randomUUID(),entryId:'access:project-admin',action:'admin_credentials_reset',actorId:'project-admin',actorName:'إدارة المشروع',occurredAt:new Date().toISOString(),reason:'استعادة بيانات دخول الإدارة'})]);
  }
  if(adminLogin&&!savedAdmin){
  await db.insert(namedAdminPassword).values({id:1,salt,passwordHash:expectedHash}).onConflictDoNothing();
