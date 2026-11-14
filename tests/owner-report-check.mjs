@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {ownerReportRows} from '../lib/owner-report.ts';
+const common={category:'أعمال المحارة — مصنعيات',description:'اختبار',party:'جهة',method:'نقدي',ref:''};
+const data=[{...common,id:'a',type:'opening',date:'2026-01-01',amount:1000},{...common,id:'b',type:'income',date:'2026-01-02',amount:5000},{...common,id:'c',type:'expense',date:'2026-01-03',amount:2000,attachments:[{id:'photo',entryId:'c',name:'فاتورة.png',mime:'image/png',size:2}]},{...common,id:'d',type:'due',date:'2026-01-04',amount:9000}];
+assert.deepEqual(ownerReportRows(data,'payments').map(e=>e.id),['b','a']);
+assert.deepEqual(ownerReportRows(data,'expenses').map(e=>e.id),['c']);
+assert.deepEqual(ownerReportRows(data,'documents').map(e=>e.id),['c']);
+assert.deepEqual(ownerReportRows(data,'activity',{type:'income'}).map(e=>e.id),['b','a']);
+assert.deepEqual(ownerReportRows(data,'payments',{from:'2026-01-02'}).map(e=>e.id),['b']);
+assert.equal(ownerReportRows(data,'expenses',{to:'2026-01-02'}).length,0);
+assert.equal(ownerReportRows(data,'documents',{search:'غير موجود'}).length,0);
+assert.equal(data.length,4);assert.equal(data[0].id,'a');
+console.log('PASS: owner sections isolate payments, expenses and attached documents; date/search filters do not mix records or mutate the ledger.');

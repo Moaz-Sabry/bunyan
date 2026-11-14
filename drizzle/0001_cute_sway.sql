@@ -1,0 +1,1 @@
+ALTER TABLE `entries` ADD `payment_id` text REFERENCES entries(id);

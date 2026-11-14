@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {isLowBalance,LOW_BALANCE_THRESHOLD} from '../lib/balance-alert.ts';
+assert.equal(LOW_BALANCE_THRESHOLD,500000);
+assert.equal(isLowBalance(500001),false,'5000.01 EGP');
+assert.equal(isLowBalance(500000),false,'exactly 5000 EGP');
+assert.equal(isLowBalance(499999),true,'4999.99 EGP');
+assert.equal(isLowBalance(0),true);
+assert.equal(isLowBalance(-100),true);
+assert.equal(isLowBalance(Number.NaN),false);
+console.log('PASS: low-balance warning threshold uses integer piastres and triggers strictly below 5000 EGP.');
