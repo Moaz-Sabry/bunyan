@@ -1,0 +1,10 @@
+packages:
+  - '.'
+onlyBuiltDependencies:
+  - sharp
+  - unrs-resolver
+supportedArchitectures:
+  os:
+    - current
+  cpu:
+    - current

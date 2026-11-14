@@ -1,0 +1,13 @@
+'use client';
+import {useState} from 'react';
+import FinancialStatement from './FinancialStatement';
+import {entryHeading} from '../lib/entry-label';
+import EntryDate from './EntryDate';
+import {Layers,ChevronDown} from 'lucide-react';
+import {Entry,formatMoney as money} from '../lib/accounts';
+import {kindOf,workOf} from '../lib/categories';
+import {buildWorkItemSummary} from '../lib/work-item-summary';
+export default function OwnerWorkItems({rows,names}:{rows:Entry[],names:string[]}){
+ const groups=buildWorkItemSummary(rows,names);const [statement,setStatement]=useState('');
+ return <><div className="owner-item-cards">{groups.map((item,i)=><article key={item.name} className="owner-item-card"><div className="owner-item-title"><span><Layers size={20}/></span><h2>{item.name}</h2><small>{String(i+1).padStart(2,'0')}</small></div><div className="owner-item-total"><span>إجمالي البند</span><strong>{money(item.total)} <small>ج.م</small></strong></div>{item.name!=='رواتب'&&<div className="owner-item-split"><div><span>مصنعيات</span><b>{money(item.labor)} <small>ج.م</small></b></div><div><span>مشتريات</span><b>{money(item.materials)} <small>ج.م</small></b></div></div>}{item.name!=='رواتب'&&item.other>0&&<p className="owner-item-other">مصروفات أخرى: {money(item.other)} ج.م</p>}{item.due>0&&<p className="owner-item-other">مستحقات مسجّلة غير مدفوعة: {money(item.due)} ج.م — لا تدخل في الإجمالي</p>}<button className="text-button" onClick={()=>setStatement(item.name)}>كشف حساب البند</button><details className="owner-item-details"><summary><span>تفاصيل البند</span><small>{item.entries.length} عمليات</small><ChevronDown size={17}/></summary><div className="table-wrap"><table className="mobile-record-table"><thead><tr><th>التاريخ</th><th>البيان / الجهة</th><th>التصنيف</th><th>المبلغ</th></tr></thead><tbody>{item.entries.map(e=><tr key={e.id}><td data-label="التاريخ" className="date-cell owner-item-entry-date"><EntryDate entry={e}/></td><td data-label="البيان / الجهة" data-wide="true" className="owner-item-entry-description"><b>{entryHeading(e)}</b><small>{e.party}</small></td><td data-label="التصنيف" className="owner-item-entry-kind">{e.type==='due'?<span className="badge due">مستحق</span>:kindOf(e.category)||'مصروف سابق'}</td><td data-label="المبلغ" className="owner-item-entry-amount"><bdi dir="ltr">{money(e.amount)}</bdi><small>ج.م</small></td></tr>)}</tbody></table></div></details></article>)}</div>{statement&&<FinancialStatement category={statement} rows={rows.filter(e=>e.type==='expense'&&workOf(e.category)===statement)} data={rows} onClose={()=>setStatement('')}/>}</>
+}
