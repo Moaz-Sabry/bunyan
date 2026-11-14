@@ -1,0 +1,2 @@
+# Bunyan on Vercel
+This gateway serves the existing Cloudflare-hosted Bunyan app on the Vercel domain. The original app and its D1/R2 storage remain authoritative; no production records are copied or reset. Deploy this directory as the Vercel root, using Node 24 and framework Other. Users sign in with their existing Bunyan username and password. ChatGPT platform identity is not forwarded or impersonated. Vercel request/response size limits apply; large exports should use the original site.

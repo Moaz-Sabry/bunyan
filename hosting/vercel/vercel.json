@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/gateway?__bunyan_path=%2F"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/api/gateway?__bunyan_path=:path*"
+    }
+  ],
+  "functions": {
+    "api/gateway.mjs": {
+      "maxDuration": 30
+    }
+  }
+}
