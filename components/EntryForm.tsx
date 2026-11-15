@@ -1,5 +1,6 @@
 'use client';
-import {useState,useEffect} from 'react';
+import {useState,useEffect,useRef} from 'react';
+import {useModal} from '../hooks/use-modal';
 import {X,Check} from 'lucide-react';
 import type {Agreement} from '../lib/project-planning';
 import type {CatalogItem} from '../lib/catalog';
@@ -15,6 +16,8 @@ export const newEntry=(type:string,category:string):Entry=>({id:'',type,date:ent
 export default function EntryForm({initial,data,workItems,onClose,onSaved,onOpenExisting,expenseOnly=false}:{initial:Entry,expenseOnly?:boolean,data:Entry[],workItems:string[],onClose:()=>void,onSaved:(entry:Entry)=>Promise<void>|void,onOpenExisting?:(entry:Entry)=>void}){
  const identity=useProjectIdentity();const admin=identity.role==='admin';
  const [form,setForm]=useState(initial),[amount,setAmount]=useState(initial.amount?String(initial.amount/100):''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[duplicates,setDuplicates]=useState<Entry[]>([]);
+ const modalRef=useRef<HTMLElement|null>(null);
+ useModal(modalRef,onClose,busy);
  const [manualFunding,setManualFunding]=useState(!!initial.id||!!initial.paymentId),[customDescription,setCustomDescription]=useState(!!initial.description);
  const totalAmount=Math.round(Number(amount)*100)||0;
  const automatic=allocateOldest(data,totalAmount,form.id);
@@ -40,7 +43,7 @@ export default function EntryForm({initial,data,workItems,onClose,onSaved,onOpen
  }
  const expense=['expense','due'].includes(form.type);
  const paymentMethods=form.type==='expense'?[...methods,HISTORICAL_PAID_METHOD]:methods;
- return <div className="modal-backdrop"><section className="modal simple-entry-modal" role="dialog" aria-modal="true" aria-labelledby="simple-entry-title"><div className="modal-heading"><div><p className="eyebrow">بُنيان</p><h2 id="simple-entry-title">{form.id?'تعديل ': 'إضافة '}{expense?'مصروف':form.type==='opening'?'رصيد افتتاحي':'دفعة'}</h2></div><button type="button" aria-label="إغلاق الإضافة" disabled={busy} onClick={onClose}><X/></button></div>
+ return <div className="modal-backdrop"><section ref={modalRef} tabIndex={-1} className="modal simple-entry-modal" role="dialog" aria-modal="true" aria-labelledby="simple-entry-title"><div className="modal-heading"><div><p className="eyebrow">بُنيان</p><h2 id="simple-entry-title">{form.id?'تعديل ': 'إضافة '}{expense?'مصروف':form.type==='opening'?'رصيد افتتاحي':'دفعة'}</h2></div><button type="button" aria-label="إغلاق الإضافة" disabled={busy} onClick={onClose}><X/></button></div>
  <form onSubmit={e=>{e.preventDefault();void save()}}>
  {admin&&!expenseOnly&&!form.id&&<div className="entry-type-picker">{[['expense','مصروف'],['income','دفعة واردة']].map(([v,label])=><button type="button" key={v} aria-pressed={form.type===v} className={form.type===v?'chosen':''} onClick={()=>update({type:v,method:isNonCashExpense(form)?'نقدي':form.method,category:v==='income'?'تمويل المشروع':categoryFor(workItems[0],'مصنعيات'),paymentId:null,paymentAllocations:[]})}>{label}</button>)}</div>}
  <label className="entry-amount-label">المبلغ · ج.م<input autoFocus required inputMode="decimal" type="number" min="0.01" max="1000000000" step="0.01" value={amount} placeholder="0.00" onChange={e=>{setAmount(e.target.value);setDuplicates([])}}/></label>
@@ -59,3 +62,4 @@ export default function EntryForm({initial,data,workItems,onClose,onSaved,onOpen
  <div className="modal-footer"><button type="submit" className="primary" disabled={busy}><Check size={18}/>{busy?'جاري الحفظ…':form.id?'حفظ التعديل':'حفظ'}</button><button type="button" className="secondary" disabled={busy} onClick={onClose}>إلغاء</button></div>
  </form><div className="modal-credit"><Credit/></div></section></div>
 }
+

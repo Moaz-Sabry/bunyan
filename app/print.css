@@ -181,11 +181,3 @@
  .receipt-description{font-size:9pt!important;line-height:1.8!important;margin:3mm 0!important}.statement-section-title{break-after:avoid;margin:5mm 0 3mm!important}.statement-section-title h2{font-size:12pt!important}.statement-note{font-size:8pt!important;line-height:1.9!important;margin:4mm 0!important;break-inside:avoid}.statement-bottom{border-top:1px solid #d8d2c6!important;padding-top:3mm!important;margin-top:6mm!important;font-size:8pt!important;break-inside:avoid}.statement-bottom .creator-credit{font-size:8pt!important}
  .catalog-tabs,.catalog-add,.catalog-list-tools,.catalog-manager .icon-button,.activity-icon{display:none!important}.catalog-list{display:block}.catalog-list>article{break-inside:avoid}.activity-event{display:block}.audit-event p{font-size:9pt}.activity-device{font-size:8pt}
 }
-
-@media print{
- .site-photographic-backdrop{display:block!important;position:fixed!important;inset:0!important;z-index:9999!important;pointer-events:none!important;overflow:hidden!important;opacity:.055!important}
- .site-photographic-backdrop img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;opacity:1!important}
- .site-photographic-backdrop:after{display:none!important}
- .statement-header>.statement-project-photo{display:block!important;width:31mm!important;height:27mm!important;object-fit:cover!important;object-position:24% center!important;border:1px solid #d7c9ae!important;border-radius:2mm!important;flex-shrink:0!important;print-color-adjust:exact}
- .statement-header{flex-wrap:nowrap!important;gap:4mm!important}.statement-header>div:last-child{max-width:90mm!important}.statement-header h1{font-size:15pt!important}
-}
