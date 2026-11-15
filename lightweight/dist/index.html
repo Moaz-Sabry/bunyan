@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بِناء — مصاريف ودفعات البرج</title>
+<meta name="description" content="متابعة ميزانية البرج وبنود البناء والمصاريف والدفعات">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside>
+  <button class="brand" data-page="overview" aria-label="بناء — نظرة عامة">بِناء<span>إدارة مصاريف البرج</span></button>
+  <div class="project"><span class="project-mark">ب</span><div><b id="projectName">مشروع البرج</b><small>مشروع تحت الإنشاء</small></div></div>
+  <nav aria-label="القائمة الرئيسية">
+    <button data-page="overview" class="active">نظرة عامة</button>
+    <button data-page="expenses">المصاريف</button>
+    <button data-page="payments">الدفعات والمستحقات</button>
+    <button data-page="items">بنود البناء</button>
+    <button data-page="reports">التقارير والنسخ الاحتياطي</button>
+    <button data-page="settings">إعدادات المشروع</button>
+  </nav>
+  <p class="storage-note">الحفظ على هذا المتصفح<br>صدّر نسخة احتياطية بانتظام</p>
+</aside>
+<main>
+  <header><span>مساحة العمل / <b id="crumb">نظرة عامة</b></span><span id="today"></span></header>
+  <div class="content">
+    <div class="pagehead"><div><h1 id="pageTitle">نظرة عامة</h1><p id="pageSubtitle">ميزانية المشروع ومصاريفه في مكان واحد.</p></div><button id="addButton" class="primary" data-action="expense">＋ تسجيل مصروف</button></div>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <p id="bootNotice" class="notice">جاري تشغيل النظام… إذا لم تختفِ الرسالة، نزّل الملف وافتحه في Chrome أو Safari؛ معاينة المرفق قد لا تشغّل الأزرار.</p>
+    <noscript><p class="notice">يلزم تفعيل JavaScript. افتح الملف في متصفح بدلًا من معاينة المرفقات.</p></noscript>
+    <div id="view"></div>
+    <footer><b>بِناء</b><span>نسخة خفيفة · بدون صور أو خطوط خارجية</span></footer>
+  </div>
+</main>
+<div id="modal" class="modal" hidden>
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+    <div class="dialoghead"><h2 id="modalTitle"></h2><button class="close" type="button" data-action="close" aria-label="إغلاق النافذة">×</button></div>
+    <form id="entryForm">
+      <div id="fields"></div>
+      <p id="formError" class="error" role="alert" hidden></p>
+      <div class="dialogfoot"><button type="submit" class="primary">حفظ</button><button type="button" class="secondary" data-action="close">إلغاء</button></div>
+    </form>
+  </section>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

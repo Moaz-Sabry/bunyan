@@ -1,0 +1,15 @@
+# Generated downloadable archives
+release/
+
+# Local environment and secrets
+.openai/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+.DS_Store
+
+# User exports must stay outside the source repository
+binaa-backup-*.json
+binaa-transactions-*.csv

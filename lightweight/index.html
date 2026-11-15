@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بِناء — مصاريف ودفعات البرج</title>
+<meta name="description" content="متابعة ميزانية البرج وبنود البناء والمصاريف والدفعات">
+<style>
+:root{--blue:#4166e8;--ink:#20304e;--muted:#73829a;--line:#e3e9f2;--bg:#f4f6fa}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Tahoma,Arial,sans-serif;line-height:1.7}button,input,select{font:inherit}button{cursor:pointer;border:0;background:none;color:inherit}button:focus-visible,a:focus-visible{outline:3px solid #8eabff;outline-offset:3px}button:hover{filter:brightness(.96)}[hidden]{display:none!important}aside{position:fixed;inset:0 0 0 auto;width:235px;background:#14213b;color:#adbbd4;padding:30px 20px;display:flex;flex-direction:column}.brand{color:#fff;text-align:right;font-size:34px;font-weight:700;padding:0 8px}.brand span{display:block;font-size:11px;font-weight:400;color:#9bafd2}.project{display:flex;align-items:center;gap:11px;background:#213251;padding:15px 12px;border-radius:12px;margin:30px 0;color:#e7edfa;font-size:12px}.project-mark{background:#385486;border-radius:8px;padding:4px 13px;font-size:22px}.project small{display:block;font-size:10px;color:#9baed0}.project b{overflow-wrap:anywhere}nav{display:grid;gap:8px}nav button{text-align:right;padding:12px 15px;border-radius:9px;font-size:12px;color:#a8b9d8}nav button:hover{background:#263a5c}nav button.active{background:var(--blue);color:#fff}.storage-note{margin-top:auto;padding-top:35px;color:#849aba;font-size:10px}main{margin-right:235px}header{height:75px;padding:0 35px;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid var(--line);color:#8a97ac;font-size:11px}header b{color:#4d6389}#today{font-size:10px}.content{max-width:1440px;margin:auto;padding:32px 35px}.pagehead{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:26px}h1{font-size:27px;line-height:1.5;margin:0 0 7px}p{margin:0;color:var(--muted);font-size:12px}.primary{background:var(--blue);color:#fff;border-radius:9px;padding:12px 20px;font-size:12px;font-weight:700}.secondary{background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px 18px;font-size:12px}.notice{padding:13px 17px;border:1px solid #eedeb6;background:#fff8e8;border-radius:10px;color:#8d6f32;font-size:11px;margin-bottom:22px;line-height:1.9}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}.stat{background:#fff;text-align:right;border:1px solid var(--line);border-radius:14px;padding:21px;display:block;width:100%}.stat .label{font-size:11px;color:#7d8ca5}.stat strong{font:700 27px Arial,Tahoma,sans-serif;display:block;margin:14px 0 9px;overflow-wrap:anywhere}.stat strong small{font:11px Tahoma,Arial,sans-serif;color:#95a0b3;margin-right:5px}.stat .hint{font-size:10px;color:#95a1b5}.stat.dark{background:var(--blue);color:#fff;border-color:var(--blue)}.stat.dark .label,.stat.dark .hint,.stat.dark small{color:#d8e1ff}.quicklinks{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:24px}.quicklinks button{background:#fff;border:1px solid var(--line);border-radius:11px;padding:15px 18px;text-align:right;font-size:12px;color:#4365bc}.quicklinks small{display:block;color:#96a1b4;font-size:10px;margin-top:3px}.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:22px;margin-bottom:24px}.panel{background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}.panelhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:21px 23px}.panelhead h2{font-size:14px;margin:0}.panelhead small{color:#95a0b3;font-size:10px}.panelhead button{color:#5172cb;font-size:10px;background:#f0f4ff;padding:7px 11px;border-radius:7px}.empty{text-align:center;padding:42px 22px;color:#8d9bb1;font-size:12px}.empty b{display:block;color:#627797;font-size:14px;margin-bottom:9px}.empty .primary{margin-top:19px}.chart{display:flex;align-items:flex-end;justify-content:space-around;height:185px;padding:10px 20px 27px;margin:0 20px 15px;border-bottom:1px solid var(--line);gap:12px}.bar-wrap{height:100%;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;position:relative;flex:1}.bar{width:55%;max-width:35px;min-height:3px;background:#b9cafa;border-radius:5px 5px 0 0}.bar-wrap:last-child .bar{background:var(--blue)}.bar-wrap label{position:absolute;bottom:-25px;font-size:9px;color:#8b9bb4;white-space:nowrap}.chartnote{font-size:10px;color:#8fa0bb;padding:0 23px 18px}.budgetbox{padding:12px 26px 20px}.budgetbox>strong{font-size:29px;color:#4264bf}.budgetbox p{font-size:11px}.progress{height:7px;background:#edf1f9;border-radius:5px;overflow:hidden;margin:17px 0}.progress>div{height:100%;background:var(--blue)}.row{display:flex;justify-content:space-between;gap:12px;font-size:11px;color:#8a99b1;margin:12px 0}.row b{color:#3d547a}.note{background:#f8faff;border-top:1px solid var(--line);padding:12px 23px;font-size:10px;color:#8b9cb8}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}th{background:#f8faff;border-block:1px solid var(--line);font-size:10px;font-weight:400;color:#8c9ab0;padding:14px 20px}td{padding:17px 20px;border-bottom:1px solid #eef1f6;font-size:11px}td small{font-size:9px}tbody tr:last-child td{border:0}.pill{display:inline-block;color:#27896f;background:#e7f5f0;border-radius:6px;padding:4px 10px;font-size:10px}.pill.pending{background:#fff2df;color:#ad8139}.pill.overdue{background:#fff0ed;color:#b16252}.rowactions{display:flex;gap:9px}.rowactions button{font-size:10px;color:#5276cb;padding:4px}.rowactions .danger{color:#b76b60}.toolbar{display:flex;gap:11px;padding:18px 21px;border-bottom:1px solid var(--line);flex-wrap:wrap}.toolbar input{flex:1;min-width:150px}.toolbar select{max-width:230px}input,select{background:#fff;border:1px solid #dce3ef;border-radius:8px;padding:11px 12px;min-width:0;color:#344b70;width:100%}input:focus,select:focus{outline:2px solid #b6c9fd;border-color:#8da8ed}.toolbar select{width:auto}.itemgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}.item{padding:23px}.item h3{font-size:17px;margin:0 0 7px}.item p{font-size:11px}.actions{display:flex;gap:9px;margin-top:19px;flex-wrap:wrap}.actions button{font-size:11px;background:#edf2ff;color:#5274cb;padding:8px 13px;border-radius:7px}.actions .danger{color:#b76b60;background:#fff1ee}.settings{max-width:670px;padding:25px}.settings h3{font-size:16px;margin:0 0 17px}.muted{font-size:11px;color:#8190a8;line-height:1.9}.field{display:grid;gap:7px;margin-bottom:17px}.field label{font-size:12px;color:#637797}.field small{font-size:10px;color:#8a99b0}.modal{position:fixed;inset:0;background:#14233e80;z-index:10;display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto}.dialog{background:#fff;border-radius:16px;padding:25px;width:490px;max-width:100%;max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);overflow-y:auto}.dialoghead{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:17px;margin-bottom:21px}.dialoghead h2{font-size:19px;margin:0}.close{font:26px Arial,sans-serif;color:#8496b4;padding:0 8px}.dialogfoot{display:flex;gap:10px;margin-top:22px}.error{color:#aa5345;font-size:11px;background:#fff0ec;padding:9px 12px;border-radius:7px}.confirm-text{line-height:2;color:#667a9c;font-size:12px}body.modal-open{overflow:hidden}#toast{position:fixed;left:22px;bottom:22px;z-index:20;max-width:calc(100vw - 44px);padding:12px 20px;background:#243e70;color:white;border-radius:10px;font-size:12px}footer{display:flex;align-items:center;gap:15px;margin-top:31px;padding:20px 0;border-top:1px solid var(--line);color:#8b9ab2;font-size:12px}footer span{font-size:10px}.settings .primary{margin-top:12px}@media(max-width:1100px){aside{width:210px}main{margin-right:210px}.content{padding:26px 23px}.stats{gap:11px}.stat{padding:17px}.stat strong{font-size:24px}.itemgrid{grid-template-columns:repeat(2,1fr)}}@media(max-width:760px){aside{position:static;width:auto;padding:17px 15px 12px}.brand{font-size:27px}.brand span{font-size:9px}.project,.storage-note{display:none}nav{display:flex;overflow-x:auto;gap:5px;margin-top:17px}nav button{white-space:nowrap;font-size:10px;padding:9px 11px;flex-shrink:0}main{margin:0}header{height:52px;padding:0 17px;font-size:10px}#today{font-size:9px}.content{padding:19px 15px}.pagehead{gap:10px;margin-bottom:22px}h1{font-size:21px}.pagehead p{font-size:10px;max-width:210px}.pagehead .primary{padding:11px 12px;font-size:10px;white-space:nowrap}.stats{grid-template-columns:repeat(2,1fr);gap:11px}.stat{padding:16px;border-radius:12px}.stat .label{font-size:10px}.stat strong{font-size:24px}.stat .hint{font-size:9px}.quicklinks{gap:8px}.quicklinks button{padding:13px 10px;font-size:10px}.quicklinks small{font-size:9px}.grid{grid-template-columns:1fr;gap:17px}.itemgrid{grid-template-columns:1fr}.toolbar{padding:15px}.toolbar select{max-width:100%;flex:1}.dialog{padding:21px}.panelhead{padding:19px}.panelhead h2{font-size:13px}footer span{font-size:9px}.settings{padding:21px}}
+
+</style>
+</head>
+<body>
+<aside>
+  <button class="brand" data-page="overview" aria-label="بناء — نظرة عامة">بِناء<span>إدارة مصاريف البرج</span></button>
+  <div class="project"><span class="project-mark">ب</span><div><b id="projectName">مشروع البرج</b><small>مشروع تحت الإنشاء</small></div></div>
+  <nav aria-label="القائمة الرئيسية">
+    <button data-page="overview" class="active">نظرة عامة</button>
+    <button data-page="expenses">المصاريف</button>
+    <button data-page="payments">الدفعات والمستحقات</button>
+    <button data-page="items">بنود البناء</button>
+    <button data-page="reports">التقارير والنسخ الاحتياطي</button>
+    <button data-page="settings">إعدادات المشروع</button>
+  </nav>
+  <p class="storage-note">الحفظ على هذا المتصفح<br>صدّر نسخة احتياطية بانتظام</p>
+</aside>
+<main>
+  <header><span>مساحة العمل / <b id="crumb">نظرة عامة</b></span><span id="today"></span></header>
+  <div class="content">
+    <div class="pagehead"><div><h1 id="pageTitle">نظرة عامة</h1><p id="pageSubtitle">ميزانية المشروع ومصاريفه في مكان واحد.</p></div><button id="addButton" class="primary" data-action="expense">＋ تسجيل مصروف</button></div>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <p id="bootNotice" class="notice">جاري تشغيل النظام… إذا لم تختفِ الرسالة، نزّل الملف وافتحه في Chrome أو Safari؛ معاينة المرفق قد لا تشغّل الأزرار.</p>
+    <noscript><p class="notice">يلزم تفعيل JavaScript. افتح الملف في متصفح بدلًا من معاينة المرفقات.</p></noscript>
+    <div id="view"></div>
+    <footer><b>بِناء</b><span>نسخة خفيفة · بدون صور أو خطوط خارجية</span></footer>
+  </div>
+</main>
+<div id="modal" class="modal" hidden>
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+    <div class="dialoghead"><h2 id="modalTitle"></h2><button class="close" type="button" data-action="close" aria-label="إغلاق النافذة">×</button></div>
+    <form id="entryForm">
+      <div id="fields"></div>
+      <p id="formError" class="error" role="alert" hidden></p>
+      <div class="dialogfoot"><button type="submit" class="primary">حفظ</button><button type="button" class="secondary" data-action="close">إلغاء</button></div>
+    </form>
+  </section>
+</div>
+<div id="toast" role="status" hidden></div>
+<script>
+(() => {
+  'use strict';
+  const KEY = 'binaa-ledger-v1';
+  const $ = id => document.getElementById(id);
+  const escape = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const number = value => Number(value || 0).toLocaleString('ar-EG', {maximumFractionDigits:2});
+  const money = value => `${number(value)} <small>${escape(db.currency)}</small>`;
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+  const dateLabel = value => new Date(value + 'T12:00:00').toLocaleDateString('ar-EG', {day:'numeric',month:'short',year:'numeric'});
+  const id = () => globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function' ? globalThis.crypto.randomUUID() : `b-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  const defaults = () => ({name:'مشروع البرج',currency:'ج.م',budget:0,items:[],expenses:[],payments:[]});
+  const names = {overview:'نظرة عامة',expenses:'المصاريف',payments:'الدفعات والمستحقات',items:'بنود البناء',reports:'التقارير والنسخ الاحتياطي',settings:'إعدادات المشروع'};
+  const subtitles = {overview:'ميزانية المشروع ومصاريفه في مكان واحد.',expenses:'سجّل كل تكلفة واربطها ببند البناء والمورد.',payments:'تابع الدفعات المستحقة وسجّل السداد.',items:'ميزانية وتكلفة ونسبة إنجاز كل بند.',reports:'صدّر حساباتك واحتفظ بنسخة احتياطية.',settings:'اسم المشروع والعملة والميزانية التقديرية.'};
+  let db = defaults(), page = 'overview', saveHandler = null, focusBeforeModal = null, toastTimer;
+  let loadProblem = '', storageProblem = false;
+  function validData(data) {
+    const string = v => typeof v === 'string';
+    const amount = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1e12;
+    const date = v => string(v) && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+    if (!data || !string(data.name) || !data.name.trim() || !string(data.currency) || !data.currency.trim() || !amount(data.budget)) return false;
+    if (!['items','expenses','payments'].every(k => Array.isArray(data[k]))) return false;
+    if (!data.items.every(i => i && string(i.id) && string(i.name) && amount(i.budget) && amount(i.progress) && i.progress <= 100)) return false;
+    if (![...data.expenses,...data.payments].every(r => r && string(r.id) && string(r.description) && string(r.party) && string(r.item) && date(r.date) && amount(r.amount) && r.amount > 0 && ['pending','paid'].includes(r.status) && (!r.paidDate || date(r.paidDate)))) return false;
+    return data.expenses.every(r => r.status === 'paid') && new Set(data.items.map(x => x.id)).size === data.items.length && new Set([...data.expenses,...data.payments].map(x => x.id)).size === data.expenses.length + data.payments.length;
+  }
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (validData(saved)) db = saved;
+      else loadProblem = 'البيانات المحفوظة غير صالحة. لم تُحذف. استرجع نسخة احتياطية من صفحة التقارير؛ لن تُستبدل البيانات القديمة تلقائيًا.';
+    }
+  } catch (error) {
+    if (error instanceof SyntaxError) loadProblem = 'تعذر قراءة البيانات المحفوظة. لم تُحذف. استرجع نسخة احتياطية من صفحة التقارير.';
+    else storageProblem = true;
+  }
+  const sum = records => records.reduce((total, r) => total + r.amount, 0);
+  const paid = () => sum(db.expenses) + sum(db.payments.filter(r => r.status === 'paid'));
+  const due = () => sum(db.payments.filter(r => r.status === 'pending'));
+  const budget = () => db.budget || db.items.reduce((total, i) => total + i.budget, 0);
+  const itemName = itemId => (db.items.find(i => i.id === itemId) || {}).name || 'عام / غير مصنف';
+  const itemPaid = itemId => sum(db.expenses.filter(r => r.item === itemId)) + sum(db.payments.filter(r => r.item === itemId && r.status === 'paid'));
+  function toast(message) {
+    clearTimeout(toastTimer);
+    $('toast').textContent = message;
+    $('toast').hidden = false;
+    toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4000);
+  }
+  function notice() {
+    const text = loadProblem || (storageProblem ? 'الحفظ الدائم غير متاح في هذا المتصفح حاليًا. يمكنك العمل في الجلسة الحالية، وصدّر نسخة احتياطية قبل إغلاقها.' : '');
+    $('notice').hidden = !text;
+    $('notice').textContent = text;
+  }
+  function persist() {
+    if (loadProblem) {
+      storageProblem = true;
+      render();
+      toast('التغيير في الجلسة الحالية فقط. صدّر نسخة احتياطية.');
+      return;
+    }
+    try {
+      localStorage.setItem(KEY, JSON.stringify(db));
+      storageProblem = false;
+      render();
+      toast('تم الحفظ');
+    } catch {
+      storageProblem = true;
+      render();
+      toast('تم التعديل في الجلسة فقط؛ صدّر نسخة احتياطية.');
+    }
+  }
+  function stat(label, amount, hint, target, dark) {
+    return `<button class="stat ${dark ? 'dark' : ''}" data-page="${target}" aria-label="${label} — فتح ${names[target]}"><span class="label">${label} ←</span><strong>${money(amount)}</strong><span class="hint">${hint}</span></button>`;
+  }
+  function stats() {
+    return `<div class="stats">${stat('الميزانية التقديرية',budget(),'إعداد ميزانية المشروع','settings')}${stat('إجمالي المصروفات',paid(),'المصاريف والدفعات المسددة','expenses',true)}${stat('دفعات مستحقة',due(),'فتح جدول الدفعات','payments')}${stat('المتبقي من الميزانية',budget()-paid(),'قبل خصم المستحقات','items')}</div>`;
+  }
+  function empty(title, text, action, buttonText) {
+    return `<div class="empty"><b>${title}</b>${text}${action ? `<br><button class="primary" data-action="${action}">${buttonText}</button>` : ''}</div>`;
+  }
+  function rows(records, type, limit) {
+    let sorted = records.slice().sort((a,b) => b.date.localeCompare(a.date));
+    if (limit) sorted = sorted.slice(0,limit);
+    return sorted.map(r => `<tr><td><b>${escape(r.description)}</b></td><td>${escape(itemName(r.item))}</td><td>${escape(r.party)}</td><td>${dateLabel(r.date)}</td><td><b>${money(r.amount)}</b></td><td><span class="pill ${r.status === 'pending' ? (r.date < today() ? 'overdue' : 'pending') : ''}">${r.status === 'paid' ? 'مسددة' : r.date < today() ? 'متأخرة' : 'مستحقة'}</span></td>${limit ? '' : `<td><div class="rowactions"><button data-action="edit" data-type="${type}" data-id="${escape(r.id)}">تعديل</button>${type === 'payments' && r.status === 'pending' ? `<button data-action="settle" data-id="${escape(r.id)}">سداد</button>` : ''}<button class="danger" data-action="delete" data-type="${type}" data-id="${escape(r.id)}">حذف</button></div></td>`}</tr>`).join('');
+  }
+  function table(records, type, limit) {
+    if (!records.length) return empty('لا توجد حركات هنا', 'أضف حركة جديدة أو غيّر خيارات البحث.', limit ? 'expense' : type === 'payments' ? 'payment' : 'expense', '＋ إضافة حركة');
+    return `<div class="tablewrap"><table><thead><tr><th>الوصف</th><th>بند البناء</th><th>المقاول / المورد</th><th>التاريخ</th><th>المبلغ</th><th>الحالة</th>${limit ? '' : '<th>الإجراءات</th>'}</tr></thead><tbody>${rows(records,type,limit)}</tbody></table></div>`;
+  }
+  function overview() {
+    const spent = paid(), allocated = budget(), percent = allocated ? Math.round(spent / allocated * 100) : 0;
+    const months = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(); d.setDate(1); d.setMonth(d.getMonth()-i);
+      const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+      months.push({label:d.toLocaleDateString('ar-EG',{month:'short'}),amount:sum(db.expenses.filter(r => r.date.startsWith(key)))+sum(db.payments.filter(r => r.status === 'paid' && (r.paidDate || r.date).startsWith(key)))});
+    }
+    const max = Math.max(...months.map(m => m.amount),1);
+    return stats()+`<div class="quicklinks"><button data-action="expense">＋ تسجيل مصروف<small>أضف تكلفة جديدة</small></button><button data-action="payment">＋ إضافة دفعة<small>رتّب التزاماتك القادمة</small></button><button data-action="item">＋ إضافة بند بناء<small>نظّم أعمال المشروع</small></button></div><div class="grid"><section class="panel"><div class="panelhead"><h2>حركة المصروفات</h2><small>آخر ٦ أشهر</small></div><div class="chart" role="img" aria-label="المصروفات في آخر ستة أشهر">${months.map(m => `<div class="bar-wrap" title="${escape(m.label)}: ${number(m.amount)}"><div class="bar" style="height:${m.amount / max * 95}%"></div><label>${m.label}</label></div>`).join('')}</div><p class="chartnote">المصروف الفعلي والدفعات المسددة</p></section><section class="panel"><div class="panelhead"><h2>استهلاك الميزانية</h2><button data-page="settings">تعديل الميزانية</button></div><div class="budgetbox"><strong>${number(percent)}٪</strong><p>من الميزانية تم صرفه</p><div class="progress"><div style="width:${Math.min(percent,100)}%"></div></div><div class="row"><span>المصروف الفعلي</span><b>${money(spent)}</b></div><div class="row"><span>بعد خصم المستحقات</span><b>${money(allocated-spent-due())}</b></div></div><div class="note">${!allocated ? 'أضف ميزانية المشروع من الإعدادات أو ميزانيات البنود.' : spent+due()>allocated ? 'المصروفات والمستحقات تتجاوز الميزانية.' : 'الميزانية تغطي المصروفات والمستحقات المسجلة.'}</div></section></div><section class="panel"><div class="panelhead"><h2>آخر الحركات المالية</h2><button data-page="expenses">فتح المصاريف ←</button></div>${table([...db.expenses,...db.payments],'expenses',5)}</section>`;
+  }
+  function ledger() {
+    return stats()+`<section class="panel"><div class="toolbar"><input id="search" placeholder="ابحث بالوصف أو المورد…" aria-label="البحث في الحركات"><select id="itemFilter" aria-label="فلترة حسب البند"><option value="">كل البنود</option>${db.items.map(i => `<option value="${escape(i.id)}">${escape(i.name)}</option>`).join('')}</select>${page === 'payments' ? '<select id="statusFilter" aria-label="حالة الدفعة"><option value="">كل الحالات</option><option value="pending">مستحقة</option><option value="paid">مسددة</option></select>' : ''}</div><div id="recordsTable">${table(db[page],page)}</div></section>${page === 'payments' ? '<p class="muted" style="margin-top:15px">الدفعة المسددة تُحسب ضمن إجمالي المصروفات تلقائيًا؛ لا تضفها مرة أخرى كمصروف.</p>' : ''}`;
+  }
+  function itemsView() {
+    if (!db.items.length) return `<section class="panel">${empty('ابدأ ببنود البناء','أضف الحفر والأساسات والخرسانة والتشطيبات حسب أعمال المشروع.','item','＋ إضافة أول بند')}</section>`;
+    return `<div class="itemgrid">${db.items.map(i => `<section class="panel item"><h3>${escape(i.name)}</h3><p>نسبة الإنجاز: ${number(i.progress)}٪</p><div class="progress"><div style="width:${i.progress}%"></div></div><div class="row"><span>الميزانية</span><b>${money(i.budget)}</b></div><div class="row"><span>المصروف الفعلي</span><b>${money(itemPaid(i.id))}</b></div><div class="row"><span>المتبقي</span><b>${money(i.budget-itemPaid(i.id))}</b></div><div class="actions"><button data-action="editItem" data-id="${escape(i.id)}">تعديل</button><button class="danger" data-action="deleteItem" data-id="${escape(i.id)}">حذف</button></div></section>`).join('')}</div>`;
+  }
+  function field(name, label, control) {
+    return `<div class="field"><label for="field-${name}">${label}</label>${control.replace(/<(input|select)/,`<$1 id="field-${name}"`)}</div>`;
+  }
+  function settingsView() {
+    return `<form id="settingsForm" class="panel settings"><h3>بيانات المشروع</h3>${field('name','اسم المشروع',`<input name="name" required maxlength="80" value="${escape(db.name)}">`)}${field('currency','العملة',`<input name="currency" required maxlength="12" value="${escape(db.currency)}">`)}${field('budget','الميزانية الإجمالية',`<input name="budget" type="number" min="0" max="1000000000000" step="0.01" required value="${db.budget}">`)}<p class="muted">اترك الميزانية صفرًا لاستخدام مجموع ميزانيات البنود تلقائيًا.</p><button class="primary" type="submit">حفظ الإعدادات</button></form>`;
+  }
+  function reportsView() {
+    return stats()+`<section class="panel settings"><h3>نسخة احتياطية من بياناتك</h3><p class="muted">البيانات محفوظة في هذا المتصفح والجهاز فقط. صدّر نسخة JSON قبل إغلاق الصفحة إذا كان الحفظ غير متاح، أو لنقل بياناتك لجهاز آخر. استيراد النسخة يستبدل البيانات الحالية بعد تأكيدك.</p><div class="actions"><button data-action="backup">تنزيل نسخة احتياطية</button><button data-action="import">استرجاع نسخة</button><button data-action="csv">تصدير الحركات CSV</button></div><input id="restoreFile" type="file" hidden accept=".json,application/json"><p class="muted" style="margin-top:20px">${number(db.items.length)} بنود · ${number(db.expenses.length)} مصاريف · ${number(db.payments.length)} دفعات</p></section>`;
+  }
+  function render() {
+    document.querySelectorAll('[data-page]').forEach(b => { b.classList.toggle('active', b.dataset.page === page); if (b.closest('nav')) { if (b.dataset.page === page) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); } });
+    $('projectName').textContent = db.name;
+    $('crumb').textContent = names[page];
+    $('pageTitle').textContent = names[page];
+    $('pageSubtitle').textContent = subtitles[page];
+    const action = page === 'items' ? 'item' : page === 'payments' ? 'payment' : 'expense';
+    $('addButton').hidden = !['overview','expenses','payments','items'].includes(page);
+    $('addButton').dataset.action = action;
+    $('addButton').textContent = {item:'＋ إضافة بند',payment:'＋ إضافة دفعة',expense:'＋ تسجيل مصروف'}[action];
+    const views = {overview,expenses:ledger,payments:ledger,items:itemsView,settings:settingsView,reports:reportsView};
+    $('view').innerHTML = views[page]();
+    notice();
+  }
+  function navigate(target) { if (!names[target]) return; page = target; closeModal(); render(); }
+  function filterRecords() {
+    if (!['expenses','payments'].includes(page)) return;
+    const query = $('search').value.toLowerCase().trim(), item = $('itemFilter').value, status = $('statusFilter') ? $('statusFilter').value : '';
+    $('recordsTable').innerHTML = table(db[page].filter(r => (!item || r.item === item) && (!status || r.status === status) && `${r.description} ${r.party}`.toLowerCase().includes(query)),page);
+  }
+  function showModal(title, html, handler, buttonText) {
+    focusBeforeModal = document.activeElement;
+    saveHandler = handler;
+    $('modalTitle').textContent = title;
+    $('fields').innerHTML = html;
+    $('formError').hidden = true;
+    $('entryForm').querySelector('[type="submit"]').textContent = buttonText || 'حفظ';
+    $('modal').hidden = false;
+    document.body.classList.add('modal-open');
+    const first = $('fields').querySelector('input,select') || $('entryForm').querySelector('[type="submit"]');
+    first.focus();
+  }
+  function closeModal() {
+    if ($('modal').hidden) return;
+    $('modal').hidden = true;
+    document.body.classList.remove('modal-open');
+    saveHandler = null;
+    if (focusBeforeModal && document.contains(focusBeforeModal)) focusBeforeModal.focus();
+  }
+  function nonEmpty(value, label) { const text = String(value || '').trim(); if (!text) throw new Error(`اكتب ${label}.`); return text; }
+  function amount(value, label, allowZero) { const n = Number(value); if (!Number.isFinite(n) || n < (allowZero ? 0 : 0.01) || n > 1e12) throw new Error(`أدخل ${label} صحيحًا.`); return n; }
+  function openItem(itemId) {
+    const original = db.items.find(i => i.id === itemId);
+    const item = original || {name:'',budget:0,progress:0};
+    showModal(original ? 'تعديل بند البناء' : 'إضافة بند بناء',
+      field('name','اسم البند',`<input name="name" required maxlength="100" placeholder="مثال: الخرسانة المسلحة" value="${escape(item.name)}">`)+
+      field('budget','الميزانية التقديرية',`<input name="budget" type="number" min="0" max="1000000000000" step="0.01" required value="${item.budget}">`)+
+      field('progress','نسبة الإنجاز ٪',`<input name="progress" type="number" min="0" max="100" required value="${item.progress}">`), data => {
+        const progress = amount(data.get('progress'),'نسبة إنجاز',true);
+        if (progress > 100) throw new Error('نسبة الإنجاز لا تزيد عن ١٠٠٪.');
+        const next = {id:original ? original.id : id(),name:nonEmpty(data.get('name'),'اسم البند'),budget:amount(data.get('budget'),'ميزانية',true),progress};
+        if (original) Object.assign(original,next); else db.items.push(next);
+      });
+  }
+  function openRecord(type, recordId) {
+    if (!['expenses','payments'].includes(type)) return;
+    const original = db[type].find(r => r.id === recordId);
+    const record = original || {description:'',amount:'',party:'',date:today(),item:'',status:type === 'payments' ? 'pending' : 'paid'};
+    showModal(original ? 'تعديل الحركة المالية' : type === 'payments' ? 'إضافة دفعة' : 'تسجيل مصروف',
+      field('description','وصف الحركة',`<input name="description" required maxlength="150" placeholder="مثال: توريد حديد تسليح" value="${escape(record.description)}">`)+
+      field('amount',`المبلغ (${escape(db.currency)})`,`<input name="amount" type="number" min="0.01" max="1000000000000" step="0.01" required value="${record.amount}">`)+
+      field('item','بند البناء',`<select name="item"><option value="">عام / غير مصنف</option>${db.items.map(i => `<option value="${escape(i.id)}" ${record.item === i.id ? 'selected' : ''}>${escape(i.name)}</option>`).join('')}</select>`)+
+      field('party','المقاول / المورد',`<input name="party" required maxlength="100" value="${escape(record.party)}">`)+
+      field('date',type === 'payments' ? 'تاريخ الاستحقاق' : 'تاريخ المصروف',`<input name="date" type="date" required value="${record.date}">`)+
+      (type === 'payments' ? field('status','الحالة',`<select name="status"><option value="pending" ${record.status === 'pending' ? 'selected' : ''}>مستحقة</option><option value="paid" ${record.status === 'paid' ? 'selected' : ''}>مسددة</option></select>`) : ''), data => {
+        const status = type === 'payments' ? data.get('status') : 'paid';
+        const next = {id:original ? original.id : id(),description:nonEmpty(data.get('description'),'وصف الحركة'),amount:amount(data.get('amount'),'مبلغ',false),item:data.get('item'),party:nonEmpty(data.get('party'),'اسم المقاول أو المورد'),date:data.get('date'),status};
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(next.date) || Number.isNaN(Date.parse(next.date))) throw new Error('اختر تاريخًا صحيحًا.');
+        if (type === 'payments' && status === 'paid') next.paidDate = record.paidDate || today();
+        if (original) { Object.assign(original,next); if (status === 'pending') delete original.paidDate; }
+        else db[type].push(next);
+      });
+  }
+  function confirmAction(title, text, handler, buttonText) {
+    showModal(title,`<p class="confirm-text">${escape(text)}</p>`,handler,buttonText);
+  }
+  function deleteRecord(type, recordId) {
+    const record = (db[type] || []).find(r => r.id === recordId);
+    if (!record) return;
+    confirmAction('حذف الحركة',`حذف «${record.description}» بقيمة ${number(record.amount)} ${db.currency}؟`,() => { db[type] = db[type].filter(r => r.id !== recordId); },'تأكيد الحذف');
+  }
+  function deleteItem(itemId) {
+    const item = db.items.find(i => i.id === itemId);
+    if (!item) return;
+    if ([...db.expenses,...db.payments].some(r => r.item === itemId)) { toast('البند مرتبط بحركات مالية. عدّل أو احذف الحركات المرتبطة أولًا.'); return; }
+    confirmAction('حذف بند البناء',`حذف «${item.name}»؟`,() => { db.items = db.items.filter(i => i.id !== itemId); },'تأكيد الحذف');
+  }
+  function settle(recordId) {
+    const record = db.payments.find(r => r.id === recordId && r.status === 'pending');
+    if (!record) return;
+    confirmAction('تأكيد سداد الدفعة',`تسجيل سداد ${number(record.amount)} ${db.currency} إلى ${record.party}؟ تُحسب الدفعة ضمن المصروفات تلقائيًا.`,() => { record.status = 'paid'; record.paidDate = today(); },'تأكيد السداد');
+  }
+  function download(filename, content, type) {
+    const url = URL.createObjectURL(new Blob([content],{type}));
+    const link = document.createElement('a'); link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+  }
+  function exportBackup() { download(`binaa-backup-${today()}.json`,JSON.stringify(db,null,2),'application/json'); }
+  function exportCsv() {
+    const cells = [['النوع','الوصف','بند البناء','المقاول / المورد','التاريخ','المبلغ','الحالة','تاريخ السداد'],...['expenses','payments'].flatMap(type => db[type].map(r => [type === 'expenses' ? 'مصروف' : 'دفعة',r.description,itemName(r.item),r.party,r.date,r.amount,r.status === 'paid' ? 'مسددة' : 'مستحقة',r.paidDate || '']))];
+    const csv = cells.map(row => row.map(v => '"'+String(v).replace(/^[=+@\-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n');
+    download(`binaa-transactions-${today()}.csv`,'\uFEFF'+csv,'text/csv;charset=utf-8');
+  }
+  async function importBackup(file) {
+    if (!file) return;
+    try {
+      const imported = JSON.parse(await file.text());
+      if (!validData(imported)) throw new Error();
+      confirmAction('استرجاع نسخة احتياطية','سيتم استبدال بيانات المشروع الحالية بالنسخة المستوردة. صدّر نسخة من بياناتك الحالية أولًا إذا كنت تحتاجها.',() => { db = imported; loadProblem = ''; },'استرجاع البيانات');
+    } catch { toast('الملف غير صالح. اختر نسخة JSON صُدّرت من بِناء.'); }
+    if ($('restoreFile')) $('restoreFile').value = '';
+  }
+  const actions = {
+    expense:() => openRecord('expenses'), payment:() => openRecord('payments'), item:() => openItem(),
+    close:closeModal, edit:button => openRecord(button.dataset.type,button.dataset.id),
+    editItem:button => openItem(button.dataset.id), delete:button => deleteRecord(button.dataset.type,button.dataset.id),
+    deleteItem:button => deleteItem(button.dataset.id), settle:button => settle(button.dataset.id),
+    backup:exportBackup, csv:exportCsv, import:() => $('restoreFile').click()
+  };
+  document.addEventListener('click',event => {
+    const button = event.target.closest('[data-page],[data-action]');
+    if (button) {
+      event.preventDefault();
+      if (button.dataset.page) navigate(button.dataset.page);
+      else if (actions[button.dataset.action]) actions[button.dataset.action](button);
+    } else if (event.target === $('modal')) closeModal();
+  });
+  document.addEventListener('submit',event => {
+    if (!['entryForm','settingsForm'].includes(event.target.id)) return;
+    event.preventDefault();
+    if (!event.target.reportValidity()) return;
+    try {
+      const data = new FormData(event.target);
+      if (event.target.id === 'entryForm') {
+        if (!saveHandler) return;
+        saveHandler(data);
+        closeModal();
+      } else {
+        const next = {name:nonEmpty(data.get('name'),'اسم المشروع'),currency:nonEmpty(data.get('currency'),'العملة'),budget:amount(data.get('budget'),'ميزانية',true)};
+        Object.assign(db,next);
+      }
+      persist();
+    } catch (error) {
+      if (event.target.id === 'entryForm') { $('formError').textContent = error.message; $('formError').hidden = false; }
+      else toast(error.message);
+    }
+  });
+  document.addEventListener('input',event => { if (event.target.id === 'search') filterRecords(); });
+  document.addEventListener('change',event => {
+    if (['itemFilter','statusFilter'].includes(event.target.id)) filterRecords();
+    if (event.target.id === 'restoreFile') importBackup(event.target.files[0]);
+  });
+  document.addEventListener('keydown',event => {
+    if ($('modal').hidden) return;
+    if (event.key === 'Escape') { event.preventDefault(); closeModal(); }
+    if (event.key === 'Tab') {
+      const controls = Array.from($('modal').querySelectorAll('button,input,select')).filter(c => !c.disabled && !c.hidden);
+      const first = controls[0], last = controls[controls.length-1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+  });
+  $('today').textContent = new Date().toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'});
+  render();
+  $('bootNotice').hidden = true;
+})();
+
+</script>
+</body>
+</html>
