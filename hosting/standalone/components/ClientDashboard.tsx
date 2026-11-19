@@ -1,4 +1,5 @@
 'use client';
+import {loadEntries} from '../lib/load-entries';
 import MovementBalance from './MovementBalance';
 import AuditTrail from './AuditTrail';
 import CombinedPaymentStatements from './CombinedPaymentStatements';
@@ -34,7 +35,7 @@ export default function ClientDashboard({onBack}:{onBack?:()=>void}){
  const [data,setData]=useState<Entry[]>([]),[items,setItems]=useState(defaultItems),[loading,setLoading]=useState(true),[ready,setReady]=useState(false),[error,setError]=useState('');
  const [tab,setTab]=useState<OwnerSection>('home'),[search,setSearch]=useState(''),[type,setType]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState('');
  const [statementId,setStatementId]=useState(''),[detailId,setDetailId]=useState(''),[updated,setUpdated]=useState('');
- async function load(silent=false){if(!silent)setLoading(true);try{const [a,b]=await Promise.all([fetch('/api/entries'),fetch('/api/categories')]);if(!a.ok||!b.ok)throw Error();setData(await a.json());const custom=await b.json() as {name:string,deletedAt?:string|null}[];setItems(availableWorkItems(custom));setReady(true);setError('');setUpdated(new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}))}catch{setError('تعذر تحديث الحسابات. أعد المحاولة.')}finally{if(!silent)setLoading(false)}}
+ async function load(silent=false){if(!silent)setLoading(true);try{const [a,b]=await Promise.all([loadEntries(),fetch('/api/categories')]);if(!b.ok)throw Error();setData(a);const custom=await b.json() as {name:string,deletedAt?:string|null}[];setItems(availableWorkItems(custom));setReady(true);setError('');setUpdated(new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}))}catch{setError('تعذر تحديث الحسابات. أعد المحاولة.')}finally{if(!silent)setLoading(false)}}
  useEffect(()=>{let alive=true;const update=()=>{if(alive&&document.visibilityState==='visible')void load(true)};void load();const timer=setInterval(update,30000);window.addEventListener('focus',update);document.addEventListener('visibilitychange',update);return()=>{alive=false;clearInterval(timer);window.removeEventListener('focus',update);document.removeEventListener('visibilitychange',update)}},[]);
  const incoming=data.filter(e=>['income','opening'].includes(e.type)),expenses=data.filter(e=>e.type==='expense');
  const received=incoming.reduce((n,e)=>n+e.amount,0),spent=total(data,'expense'),balance=received-spent+historicalPaidTotal(data);

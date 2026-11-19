@@ -6,13 +6,14 @@ import {projectIdentity} from '../../../lib/project-role';
 import {hashPassword,randomToken} from '../../../lib/auth-crypto';
 import {eq} from 'drizzle-orm';
 import {z} from 'zod';
+import {administratorName} from '../../../lib/admin-name';
 const headers={'Cache-Control':'no-store'};
 const publicUser=(u:typeof projectUsers.$inferSelect)=>({id:u.id,username:u.username,name:u.name,canAdd:u.canAdd,canEdit:u.canEdit,active:u.active});
 export async function GET(request:Request){
  const denied=await requireAdmin(request);if(denied)return denied;
  const db=getDb(),allUsers=await db.select().from(projectUsers),deleted=new Set((await db.select().from(auditEvents).where(eq(auditEvents.action,'user_delete'))).map(e=>e.entryId.slice(5))),users=allUsers.filter(u=>!deleted.has(u.id)),[owner]=await db.select().from(legacyOwnerAccess).where(eq(legacyOwnerAccess.id,1));
  const vars=env as unknown as Record<string,string|undefined>;
- return Response.json({items:[{id:'project-admin',username:vars.PROJECT_ADMIN_USERNAME||'معاذ',name:'معاذ',canAdd:true,canEdit:true,active:true,admin:true},...(vars.PROJECT_VIEWER_USERNAME&&!allUsers.some(u=>u.id==='legacy-owner')&&!deleted.has('legacy-owner')?[{id:'legacy-owner',username:vars.PROJECT_VIEWER_USERNAME,name:owner?.name||'المالك',canAdd:owner?.canAdd??true,canEdit:owner?.canEdit??true,active:owner?.active??true}]:[]),...users.map(publicUser)]},{headers});
+ return Response.json({items:[{id:'project-admin',username:vars.PROJECT_ADMIN_USERNAME||'admin',name:administratorName(),canAdd:true,canEdit:true,active:true,admin:true},...(vars.PROJECT_VIEWER_USERNAME&&!allUsers.some(u=>u.id==='legacy-owner')&&!deleted.has('legacy-owner')?[{id:'legacy-owner',username:vars.PROJECT_VIEWER_USERNAME,name:owner?.name||'المالك',canAdd:owner?.canAdd??true,canEdit:owner?.canEdit??true,active:owner?.active??true}]:[]),...users.map(publicUser)]},{headers});
 }
 export async function POST(request:Request){
  if(request.headers.get('origin')!==new URL(request.url).origin)return new Response(null,{status:403});

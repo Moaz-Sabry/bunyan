@@ -20,6 +20,7 @@ export async function importTransfer(file:any){
    queries.push(sql.query(`INSERT INTO bunyan."${getTableName(table)}"(${keys.map(k=>'"'+columns[k as keyof typeof columns].name+'"').join(',')}) VALUES(${keys.map((_,i)=>'$'+(i+1)).join(',')})`,values));
   }
  }
+ queries.push(sql.query("UPDATE bunyan.reference_counter SET next_value=(SELECT COALESCE(max(seq),0)+1 FROM bunyan.entry_references) WHERE id=1"));
  queries.push(sql.query("SELECT setval(pg_get_serial_sequence('bunyan.entry_references','seq'),COALESCE(max(seq),1),max(seq) IS NOT NULL) FROM bunyan.entry_references"));
  queries.push(sql.query("DO $$ BEGIN IF EXISTS(SELECT 1 FROM bunyan.attachments a LEFT JOIN bunyan.attachment_objects o ON a.object_key=o.object_key WHERE o.object_key IS NULL OR o.size<>a.size) THEN RAISE EXCEPTION 'MISSING_ATTACHMENT_OBJECT'; END IF; END $$"));
  queries.push(sql.query(`SELECT COALESCE(sum(CASE WHEN type IN('income','opening') THEN amount ELSE 0 END),0) income,COALESCE(sum(CASE WHEN type='expense' THEN amount ELSE 0 END),0) expenses,COALESCE(sum(CASE WHEN type='expense' AND method IN('مدفوع سابقًا قبل الرصيد الافتتاحي','مدفوع خارج رصيد المشروع') THEN amount ELSE 0 END),0) "nonCash",COALESCE(sum(CASE WHEN type='due' THEN amount ELSE 0 END),0) due FROM bunyan.entries WHERE deleted_at IS NULL`));

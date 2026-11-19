@@ -1,8 +1,7 @@
 import {getDb} from '../../../db';
 import {entries,entryComments} from '../../../db/schema';
 import {requireUnlocked} from '../../../lib/project-lock';
-import {projectRole} from '../../../lib/project-role';
-import {auditActor} from '../../../lib/audit';
+import {projectIdentity} from '../../../lib/project-role';
 import {eq,and,isNull,asc,desc} from 'drizzle-orm';
 import {z} from 'zod';
 const headers={'Cache-Control':'no-store'};
@@ -12,7 +11,7 @@ export async function POST(request:Request){
  try{const denied=await requireUnlocked(request);if(denied)return denied;
  const p=z.object({entryId:z.string().min(1).max(100),body:z.string().trim().min(1).max(1000)}).safeParse(await request.json());if(!p.success)return Response.json({error:'اكتب استفسارًا أو ردًا حتى 1000 حرف.'},{status:400,headers});
  const db=getDb();if(!(await db.select({id:entries.id}).from(entries).where(and(eq(entries.id,p.data.entryId),isNull(entries.deletedAt)))).length)return Response.json({error:'العملية غير موجودة.'},{status:404,headers});
- const role=await projectRole(request),value={id:crypto.randomUUID(),entryId:p.data.entryId,body:p.data.body,authorRole:role!,authorName:role==='viewer'?'المالك':auditActor(),createdAt:new Date().toISOString()};
+ const identity=(await projectIdentity(request))!,value={id:crypto.randomUUID(),entryId:p.data.entryId,body:p.data.body,authorRole:identity.role,authorName:identity.name,createdAt:new Date().toISOString()};
  await db.insert(entryComments).values(value);return Response.json(value,{headers});
  }catch{return Response.json({error:'تعذر إرسال الرسالة. حاول مرة أخرى.'},{status:500,headers})}
 }

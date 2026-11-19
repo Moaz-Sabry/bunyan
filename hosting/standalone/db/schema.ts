@@ -63,3 +63,7 @@ export const catalogItems=application.table('catalog_items',{
 });
 export const adminCredentialRevision=application.table('admin_credential_revision',{id:bigint('id',{mode:'number'}).primaryKey(),revision:text('revision').notNull()});
 export const attachmentObjects=application.table('attachment_objects',{objectKey:text('object_key').primaryKey(),dataBase64:text('data_base64').notNull(),sha256:text('sha256').notNull(),size:bigint('size',{mode:'number'}).notNull()});
+export const loginBuckets=application.table('login_buckets',{key:text('key').primaryKey(),attempts:bigint('attempts',{mode:'number'}).notNull(),startedAt:bigint('started_at',{mode:'number'}).notNull()});
+export const accountCredentials=application.table('account_credentials',{subject:text('subject').primaryKey(),salt:text('salt').notNull(),passwordHash:text('password_hash').notNull(),configuration:text('configuration').notNull()});
+export const ledgerState=application.table('ledger_state',{id:bigint('id',{mode:'number'}).primaryKey(),revision:bigint('revision',{mode:'number'}).notNull()});
+export const referenceCounter=application.table('reference_counter',{id:bigint('id',{mode:'number'}).primaryKey(),nextValue:bigint('next_value',{mode:'number'}).notNull()});

@@ -70,6 +70,9 @@ export function movementBalances(data:Entry[]){
  }
  return result;
 }
+// React replaces the data array when records change; share one calculation across its rows.
+const renderedBalances=new WeakMap<Entry[],ReadonlyMap<string,{before:number,after:number}>>();
+export function cachedMovementBalances(data:Entry[]){let result=renderedBalances.get(data);if(!result){result=movementBalances(data);renderedBalances.set(data,result)}return result}
 export function previouslyReceived(data:Entry[],party:string,excludeId?:string){
  return data.filter(e=>!e.deletedAt&&e.id!==excludeId&&e.type==='expense'&&e.party.trim()===party.trim()).reduce((n,e)=>n+e.amount,0);
 }

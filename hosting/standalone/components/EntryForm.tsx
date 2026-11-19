@@ -1,4 +1,5 @@
 'use client';
+import {parseMoney} from '../lib/input-validation';
 import {useState,useEffect} from 'react';
 import {X,Check} from 'lucide-react';
 import type {Agreement} from '../lib/project-planning';
@@ -16,7 +17,7 @@ export default function EntryForm({initial,data,workItems,onClose,onSaved,onOpen
  const identity=useProjectIdentity();const admin=identity.role==='admin';
  const [form,setForm]=useState(initial),[amount,setAmount]=useState(initial.amount?String(initial.amount/100):''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[duplicates,setDuplicates]=useState<Entry[]>([]);
  const [manualFunding,setManualFunding]=useState(!!initial.id||!!initial.paymentId),[customDescription,setCustomDescription]=useState(!!initial.description);
- const totalAmount=Math.round(Number(amount)*100)||0;
+ let totalAmount=0;try{totalAmount=parseMoney(amount,{allowZero:true})}catch{}
  const automatic=allocateOldest(data,totalAmount,form.id);
  const effectiveForm={...form,paymentId:manualFunding?form.paymentId:null,paymentAllocations:manualFunding?form.paymentAllocations:automatic};
  const [catalog,setCatalog]=useState<CatalogItem[]>([]),[agreements,setAgreements]=useState<Agreement[]>([]);
@@ -28,7 +29,7 @@ export default function EntryForm({initial,data,workItems,onClose,onSaved,onOpen
  async function save(override=false){
   if(busy)return;setBusy(true);setError('');
   try{
-   const total=Math.round(Number(amount)*100);if(!Number.isFinite(total)||total<=0)throw Error('اكتب مبلغًا صحيحًا.');
+   const total=parseMoney(amount);
    if(['expense','due'].includes(form.type)&&!form.description.trim())throw Error('اكتب بيان المصروف قبل الحفظ.');
    if(form.type==='expense'&&!isNonCashExpense(form)&&entryAllocations(effectiveForm).reduce((n,a)=>n+a.amount,0)!==total)throw Error('رصيد الدفعات غير كافٍ أو توزيع المصروف غير مكتمل. راجع الدفعات قبل الحفظ.');
    if(form.type==='expense'&&!isNonCashExpense(form)&&entryAllocations(effectiveForm).some(a=>a.amount>(data.find(p=>p.id===a.paymentId)?.amount||0)-paymentExpenses(data.filter(e=>e.id!==form.id),a.paymentId).reduce((n,e)=>n+e.amount,0)))throw Error('المبلغ يتجاوز الرصيد المتاح في إحدى الدفعات.');
@@ -43,7 +44,7 @@ export default function EntryForm({initial,data,workItems,onClose,onSaved,onOpen
  return <div className="modal-backdrop"><section className="modal simple-entry-modal" role="dialog" aria-modal="true" aria-labelledby="simple-entry-title"><div className="modal-heading"><div><p className="eyebrow">بُنيان</p><h2 id="simple-entry-title">{form.id?'تعديل ': 'إضافة '}{expense?'مصروف':form.type==='opening'?'رصيد افتتاحي':'دفعة'}</h2></div><button type="button" aria-label="إغلاق الإضافة" disabled={busy} onClick={onClose}><X/></button></div>
  <form onSubmit={e=>{e.preventDefault();void save()}}>
  {admin&&!expenseOnly&&!form.id&&<div className="entry-type-picker">{[['expense','مصروف'],['income','دفعة واردة']].map(([v,label])=><button type="button" key={v} aria-pressed={form.type===v} className={form.type===v?'chosen':''} onClick={()=>update({type:v,method:isNonCashExpense(form)?'نقدي':form.method,category:v==='income'?'تمويل المشروع':categoryFor(workItems[0],'مصنعيات'),paymentId:null,paymentAllocations:[]})}>{label}</button>)}</div>}
- <label className="entry-amount-label">المبلغ · ج.م<input autoFocus required inputMode="decimal" type="number" min="0.01" max="1000000000" step="0.01" value={amount} placeholder="0.00" onChange={e=>{setAmount(e.target.value);setDuplicates([])}}/></label>
+ <label className="entry-amount-label">المبلغ · ج.م<input autoFocus required inputMode="decimal" type="text" value={amount} placeholder="0.00" onChange={e=>{setAmount(e.target.value);setDuplicates([])}}/></label>
  {expense&&<label>بيان المصروف<input required aria-label="بيان المصروف" maxLength={500} value={form.description} onChange={e=>{setCustomDescription(true);update({description:e.target.value})}} placeholder="مثال: شراء أسمنت للدور الثاني"/></label>}
  {expense&&<><label>البند<select aria-label="بند الأعمال" value={workOf(form.category)} onChange={e=>update({category:categoryFor(e.target.value,kindsFor(e.target.value).includes(kindOf(form.category))?kindOf(form.category):kindsFor(e.target.value)[0])})}>{!workItems.includes(workOf(form.category))&&<option>{workOf(form.category)}</option>}{workItems.map(w=><option key={w}>{w}</option>)}</select></label><fieldset className="kind-field"><legend>نوع المصروف</legend><div className="kind-picker">{kindsFor(workOf(form.category)).map(k=><button type="button" key={k} aria-pressed={kindOf(form.category)===k} className={kindOf(form.category)===k?'chosen':''} onClick={()=>update({category:categoryFor(workOf(form.category),k)})}>{k==='مشتريات'?'خامات / مشتريات':k}</button>)}</div></fieldset></>}
  {expense&&kindOf(form.category)==='مشتريات'&&materials.length>0&&<label>المادة<select aria-label="اختيار مادة" defaultValue="" onChange={e=>{if(e.target.value){setCustomDescription(true);update({description:e.target.value})}}}><option value="">اختياري — اختر مادة</option>{materials.map(m=><option key={m.id}>{m.name}</option>)}</select></label>}
