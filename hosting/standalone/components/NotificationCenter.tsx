@@ -1,0 +1,6 @@
+'use client';
+import {useState} from 'react';
+import {Bell,X,RefreshCw} from 'lucide-react';
+import LowBalanceAlert from './LowBalanceAlert';
+import {formatMoney} from '../lib/accounts';
+export default function NotificationCenter({balance,ready,onRefresh}:{balance:number,ready:boolean,onRefresh:()=>void}){const [open,setOpen]=useState(false),low=ready&&balance<500000;return <><button className="reference-notifications" aria-label="تنبيهات المشروع" aria-expanded={open} onClick={()=>setOpen(true)}><Bell size={22}/>{low&&<i/>}</button>{open&&<div className="modal-backdrop"><section className="modal notification-panel" role="dialog" aria-modal="true" aria-labelledby="project-notifications-title"><div className="modal-heading"><h2 id="project-notifications-title">تنبيهات المشروع</h2><button aria-label="إغلاق التنبيهات" onClick={()=>setOpen(false)}><X size={20}/></button></div>{ready?<p className="notification-status">{low?'رصيد الخزنة أقل من ٥٠٠٠ جنيه.':'لا يوجد تنبيه انخفاض رصيد حاليًا.'}<b>{formatMoney(balance)} ج.م</b></p>:<p>جاري تحميل الحسابات…</p>}<LowBalanceAlert balance={balance} ready={ready}/><button className="secondary" onClick={()=>{onRefresh();setOpen(false)}}><RefreshCw size={16}/> تحديث الحسابات</button></section></div>}</>}

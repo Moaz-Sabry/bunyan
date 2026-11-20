@@ -1,0 +1,1 @@
+export default function BrandMark(){return <span className="reference-brand" aria-label="بُنيان"><svg viewBox="0 0 32 38" aria-hidden="true"><path fill="#b5ac97" d="M2 15 10 8v27H2z"/><path fill="#9e937c" d="m12 7 9-6v34h-9z"/><path fill="#c8bfac" d="m23 12 7 6v17h-7z"/><path fill="#e0d9cc" d="m12 7 3 3v25h-3z"/></svg><b>بنيان</b></span>}

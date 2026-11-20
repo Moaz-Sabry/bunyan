@@ -3,6 +3,7 @@ import './refresh.css';
 import './print.css';
 import './planning.css';
 import './design.css';
+import './reference.css';
 import PrintSupport from '../components/PrintSupport';
 export const metadata={title:'بُنيان | أعمال برج العاصمة — معاذ صبري',description:'دفعات ومصروفات ومستحقات مشروعك في مكان واحد. صُنع بواسطة معاذ صبري',manifest:'/manifest.webmanifest',icons:{icon:'/favicon.svg?v=2',apple:'/icons/icon-192-v2.png'},appleWebApp:{capable:true,title:'بُنيان',statusBarStyle:'default'}};
 export const viewport={width:'device-width',initialScale:1,themeColor:'#faf8f2'};
