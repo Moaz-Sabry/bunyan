@@ -1,4 +1,5 @@
 'use client';
+import {useAppLayerBack} from '../lib/use-app-navigation';
 import {useState,useEffect,useRef} from 'react';
 import {createPortal} from 'react-dom';
 import {Pencil,X} from 'lucide-react';
@@ -6,6 +7,7 @@ import {useProjectIdentity} from './ProjectGate';
 export default function DirectoryNameEditor({name,kind,onSaved}:{name:string,kind:'party'|'material',onSaved:(name:string)=>void}){
  const identity=useProjectIdentity(),[open,setOpen]=useState(false),[value,setValue]=useState(name),[busy,setBusy]=useState(false),[error,setError]=useState('');
 
+ useAppLayerBack(()=>setOpen(false),open);
  const dialog=useRef<HTMLDialogElement>(null);useEffect(()=>{if(open)dialog.current?.showModal()},[open]);
  async function save(e:React.FormEvent){e.preventDefault();setBusy(true);setError('');try{const r=await fetch('/api/catalog',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,previousName:name,name:value})}),v=await r.json();if(!r.ok)throw Error(v.error);setOpen(false);onSaved(v.name)}catch(e){setError(e instanceof Error?e.message:'تعذر الحفظ')}finally{setBusy(false)}}
  if(identity.role!=='admin'||!name)return null;

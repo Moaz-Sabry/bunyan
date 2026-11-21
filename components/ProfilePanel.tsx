@@ -1,10 +1,12 @@
 'use client';
+import {useAppLayerBack} from '../lib/use-app-navigation';
 import {useEffect,useId,useState} from 'react';
 import {X,UserRound,ShieldCheck,Building2,Check,RefreshCw,Pencil,LogOut} from 'lucide-react';
 import {useRefreshProjectIdentity} from './ProjectGate';
 type Profile={name:string,username:string,role:string,canAdd:boolean,canEdit:boolean,canRename:boolean,project:string,createdAt:string|null,lastLogin:string|null};
 const date=(value:string|null)=>value?new Date(value).toLocaleDateString('ar-EG',{timeZone:'Africa/Cairo',dateStyle:'medium'}):'غير مسجّل';
 export default function ProfilePanel({onClose}:{onClose:()=>void}){
+ useAppLayerBack(onClose);
  const titleId=useId(),refreshIdentity=useRefreshProjectIdentity();
  const [profile,setProfile]=useState<Profile|null>(null),[name,setName]=useState(''),[editing,setEditing]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState('');
  async function load(){setError('');try{const r=await fetch('/api/profile',{cache:'no-store'}),v=await r.json();if(!r.ok)throw Error(v.error);setProfile(v);setName(v.name)}catch(e){setError(e instanceof Error?e.message:'تعذر تحميل الملف الشخصي')}}

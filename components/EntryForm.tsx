@@ -1,4 +1,5 @@
 'use client';
+import {useAppLayerBack} from '../lib/use-app-navigation';
 import {parseMoney} from '../lib/input-validation';
 import {useState,useEffect} from 'react';
 import {X,Check} from 'lucide-react';
@@ -16,6 +17,7 @@ const methods=['نقدي','تحويل بنكي','إنستاباي','محفظة �
 export const entryToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
 export const newEntry=(type:string,category:string):Entry=>({id:'',type,date:entryToday(),time:null,amount:0,category:['income','opening'].includes(type)?'تمويل المشروع':category,party:'',description:'',method:'نقدي',ref:'',paymentId:null,paymentAllocations:[]});
 export default function EntryForm({initial,data,workItems,onClose,onSaved,onOpenExisting,expenseOnly=false}:{initial:Entry,expenseOnly?:boolean,data:Entry[],workItems:string[],onClose:()=>void,onSaved:(entry:Entry)=>Promise<void>|void,onOpenExisting?:(entry:Entry)=>void}){
+ useAppLayerBack(onClose);
  const identity=useProjectIdentity();const admin=identity.role==='admin';
  const [form,setForm]=useState(initial),[amount,setAmount]=useState(initial.amount?String(initial.amount/100):''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[duplicates,setDuplicates]=useState<Entry[]>([]);
  const [manualFunding,setManualFunding]=useState(!!initial.id||!!initial.paymentId),[customDescription,setCustomDescription]=useState(!!initial.description);
