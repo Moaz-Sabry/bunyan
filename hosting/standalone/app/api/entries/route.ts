@@ -1,6 +1,7 @@
 import {env} from '../../../lib/runtime-env';
 import {requireUnlocked,requireAdmin,requireEntryPermission} from '../../../lib/project-lock';
 import {categories,workOf,kindOf,costKinds,categoryFor} from '../../../lib/categories';
+import {savedCategoryKinds} from '../../../lib/category-settings';
 import {getDb} from '../../../db';
 import {entries,customItems,attachments,entryReferences,contractorAgreements,catalogItems,ledgerState} from '../../../db/schema';
 import {validOperationTime,cairoTime,HISTORICAL_PAID_METHOD,NON_CASH_PAID_METHOD} from '../../../lib/accounts';
@@ -39,9 +40,9 @@ export async function POST(request:Request){
  if(old&&b.version!==old.version)return conflict();
  const [archivedParty]=await db.select().from(catalogItems).where(eq(catalogItems.id,catalogKey('party',b.party)));
  const [archivedCategory]=await db.select().from(catalogItems).where(eq(catalogItems.id,catalogKey('category',workOf(b.category))));
- if((archivedParty?.deletedAt&&old?.party!==b.party)||(archivedCategory?.deletedAt&&old?.category!==b.category))return Response.json({error:'الجهة أو البند محذوف من القوائم. أعد إضافته من إدارة البيانات أو اختر اسمًا آخر.'},{status:409});
- const custom=await db.select().from(customItems),valid=(old?.category===b.category)||categories.includes(categoryFor(workOf(b.category),kindOf(b.category)))||(costKinds.includes(kindOf(b.category))&&custom.some(c=>c.name===workOf(b.category)));
- if(['expense','due'].includes(b.type)&&!valid)return Response.json({error:'اختار بند الأعمال ونوع التكلفة: مصنعيات أو مشتريات.'},{status:400});
+ if((archivedParty?.deletedAt&&old?.party!==b.party)||(archivedCategory?.deletedAt&&old?.category!==b.category))return Response.json({error:'الجهة أو البند محذوف من القوائم. اختر اسمًا آخر أو أعد إضافته من مكانه.'},{status:409});
+ const custom=await db.select().from(customItems),item=workOf(b.category),known=[...categories.map(workOf),...custom.map(c=>workOf(c.name))].includes(item),choices=await savedCategoryKinds(item),valid=old?.category===b.category||known&&choices.some(k=>categoryFor(item,k)===b.category);
+ if(['expense','due'].includes(b.type)&&!valid)return Response.json({error:'اختار بند الأعمال وأحد تقسيماته المحفوظة.'},{status:400});
  if(b.method===NON_CASH_PAID_METHOD&&(b.type!=='expense'||b.paymentId||b.paymentAllocations?.length))return Response.json({error:'المصروف بدون خصم من الرصيد يجب أن يكون مدفوعًا، ولا يرتبط بالدفعات الحالية.'},{status:400});
  if(b.method===HISTORICAL_PAID_METHOD){
   if(b.type!=='expense'||b.paymentId||b.paymentAllocations?.length)return Response.json({error:'المصروف القديم المدفوع لا يرتبط بالدفعات الحالية.'},{status:400});

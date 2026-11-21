@@ -2,8 +2,8 @@ export const workItems = ['أعمال المحارة','أعمال السباكة
 export const costKinds = ['مصنعيات','مشتريات'];
 export const workOf = (category:string) => {const item=category.split(' — ')[0];return ['رواتب','رواتب جديدة'].includes(item)?'رواتب':item};
 export const kindOf = (category:string) => workOf(category)==='رواتب'?'رواتب':category.split(' — ')[1] || '';
-export const kindsFor = (item:string) => workOf(item)==='رواتب'?['رواتب']:costKinds;
-export const categoryFor = (item:string,kind:string) => workOf(item)==='رواتب'?'رواتب':`${item} — ${kind}`;
+export const kindsFor = (item:string,settings:Record<string,string[]>={}) => Array.isArray(settings[workOf(item)])&&settings[workOf(item)].length?settings[workOf(item)]:workOf(item)==='رواتب'?['مصروف']:costKinds;
+export const categoryFor = (item:string,kind:string) => !kind||kind==='مصروف'||workOf(item)==='رواتب'?workOf(item):`${item} — ${kind}`;
 export const categories = workItems.flatMap(item => kindsFor(item).map(kind => categoryFor(item,kind)));
 export const uniqueWorkItems = (items:string[]) => Array.from(new Set(items.map(workOf)));
 
