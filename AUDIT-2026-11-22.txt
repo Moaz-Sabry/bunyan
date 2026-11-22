@@ -1,0 +1,34 @@
+Bunyan interface audit — 2026-11-22
+
+Scope
+Administrator, owner and read-only workflows. Browser checks at 320, 390, 768 and desktop 1365 CSS pixels. All writes ran against disposable PGlite fixtures through actual API route handlers. Production verification is read-only apart from ordinary login/logout audit events.
+
+Fixed
+- First description edit was overwritten by automatic expense wording.
+- Delayed category settings could classify a new receipt as a labor cost.
+- Narrow payment/date fields collapsed on 320px screens.
+- Replacing details with editing left a redundant browser Back step.
+- User editor/deletion overlays did not register their Back destination.
+- Owner navigation placed reports before items and used a different item label.
+- Owner hid zero-cost work items; both roles now use the same item cards and ordering, including custom parts and unpaid legacy dues.
+- Custom part totals were also repeated as other costs.
+- Administrator payment statement builder expanded by default; both now start collapsed.
+- Owner lacked item/part/party filters; shared matching handles Arabic digits and displayed numeric dates.
+- Desktop owner Home had no visible expense action.
+- Owner repeated the Home return action.
+- Ledger presentation now uses shared compact cards on both roles.
+- Review displayed only one funding source and raw ISO dates.
+- Mobile item-report toolbar could hide Print and Return together.
+- Backup CSV contained a visible time column; JSON retains original timestamps.
+- PostgreSQL trigger attributed edit/review/delete and bulk rename events to the original creator ID; future events are stamped with the authenticated actor in the same transaction. Historical events are retained.
+
+Verification
+PASS 132 API/security/compatibility assertions against isolated PostgreSQL-compatible storage.
+PASS 47 interface/financial/presentation assertions.
+PASS PostgreSQL schema, balance/duplicate guards, linked receipts, audit and transfer validation.
+PASS standalone TypeScript and Next production build.
+Browser: administrator home, cash, receipts/expenses, items, item report, cash report, More, users/editor Back, reviews, audit, parties, backup and profile; owner home, cash, receipts, expenses, items, reports, form and profile; read-only home, cash/details, items and reports. No document-level horizontal overflow or broken images in measured views. No browser console errors observed in the audited local session.
+Browser: description survives initial input; Arabic amount saved; details→edit→close→Back returns correctly; item statement omits cash balance; Print/Return visible inside mobile preview; receipt saved with funding category; read-only has no mutation controls.
+
+Limits
+Browser print/save dialog is user initiated. No real financial data was added/edited/deleted for testing. No password or permission changes on production. The 31 private notebook scans remain in protected backups; their in-app attachment API is intentionally disabled and was not re-enabled or represented as invoice support. No guarantee is made that every possible data combination is bug-free.

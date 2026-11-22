@@ -75,3 +75,10 @@
 @media screen{.profile-facts dt,.profile-permissions>div,.profile-facts dd,.profile-role,.dense-record-copy>small,.dense-record-copy .entry-datetime,.dense-record-money>small,.cashflow-note,.chart-axis,.historical-paid-note,.finance-card-bottom,.client-welcome .owner-section-caption{color:#7d7266;fill:#7d7266}.profile-hero h3,.profile-permissions h3{color:#634e38}.permission-disabled{color:#7c7269}.profile-facts dd{color:#6b5742}.profile-facts dt{color:#857a6e}}
 
 @media screen{.primary,.add-entry-button,.page-head>.add-entry-button{background:#c9c0ad;border-color:#c9c0ad;color:#42382d}.primary:hover:not(:disabled){background:#b9ad96;color:#3b3126}.balance-alert-area{margin-block:4px 10px}.balance-notify-button{min-height:28px;font-size:10px;padding-block:3px;margin:0}.balance-notify-button small{font-size:9px}}
+
+/* One ledger presentation for the shared administrator and owner workspace. */
+@media screen{.transactions .desktop-ledger-table,.owner-expanded-records{display:none!important}.transactions .compact-entries,.owner-section-content .compact-entries{display:grid!important;gap:8px}.statement-toolbar>div{display:flex!important}.reference-header-add{display:inline-flex!important}}
+
+@media screen and (min-width:801px){.transactions .compact-entries,.owner-section-content .compact-entries{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+@media screen and (max-width:800px){.reference-home>.audit-entry-shortcuts{display:none!important}}

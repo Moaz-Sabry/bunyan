@@ -1,3 +1,4 @@
+import {stampEntryActor} from '../../../lib/audit-entry-actor';
 import {getDb} from '../../../db';
 import {customItems,catalogItems,entries,workBudgets,contractorAgreements,auditEvents,ledgerState} from '../../../db/schema';
 import {workOf,categoryFor} from '../../../lib/categories';
@@ -49,6 +50,7 @@ export async function PATCH(request:Request){
  db.update(catalogItems).set({deletedAt:now,updatedAt:now}).where(eq(catalogItems.id,'category-config:'+previousName))
  ]:[]),
  db.insert(catalogItems).values({id:'category-config:'+newName,kind:'category-config',name:JSON.stringify({kinds}),createdAt:now,updatedAt:now}).onConflictDoUpdate({target:catalogItems.id,set:{name:JSON.stringify({kinds}),deletedAt:null,updatedAt:now}}),
+ ...rows.map(row=>stampEntryActor(db,row.id,now,actor)),
  db.insert(auditEvents).values({id:crypto.randomUUID(),entryId:catalogKey('category',newName),action:'category_edit',occurredAt:now,actorName:actor.name,actorId:actor.id,reason:'تعديل اسم وتقسيم البند',beforeJson:JSON.stringify({name:previousName}),afterJson:JSON.stringify({name:newName,kinds})})
  ]);
  return Response.json({ok:true,name:newName,kinds},{headers});

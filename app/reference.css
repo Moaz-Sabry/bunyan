@@ -16,5 +16,5 @@
 @media print{.reference-mobile-header,.reference-client-header,.reference-owner-sidebar,.reference-topbar,.overview-actions,.reference-bottom-nav,.reference-show-all,.reference-tower,.reference-project,.reference-mobile-title{display:none!important}.reference-intro{display:block;margin-bottom:6mm}.reference-welcome h1{font-size:19pt}.reference-welcome p{font-size:9pt}.reference-recent-mobile{display:none!important}.reference-recent-table{display:block!important}.reference-record-icon{display:none}.finance-ratio{display:none}.reference-recent-table table{width:100%;table-layout:fixed}.reference-recent-table th,.reference-recent-table td{padding:3mm;font-size:9pt;white-space:normal}.reference-description{text-align:right}.reference-table-amount{font-size:12pt}.client-app .client-main{margin:0!important}}
 
 @media screen{.reference-header-search{flex-direction:row}.reference-topbar-user{flex-direction:row}}
-@media screen and (min-width:801px){.app:has(.reference-home) .reference-header-add{display:none}}
+
 @media screen and (max-width:800px){.finance-ratio{display:none}.reference-bottom-nav button svg{stroke-width:1.6}}

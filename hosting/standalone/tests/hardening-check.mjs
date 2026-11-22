@@ -86,5 +86,9 @@ try{
  await pg.query("INSERT INTO bunyan.entries(id,type,date,amount,category,party,description,method,ref) SELECT 'page-'||i,'income','2026-11-18',1,'تمويل المشروع','جهة اختبار','قيد تجريبي','نقدي','' FROM generate_series(1,220) i");
  r=await request('entries','GET',undefined,{query:'?limit=1'});check('Page bounded',(await r.json()).length,1);check('Next cursor provided',!!r.headers.get('X-Next-Cursor'),true);check('Oversized page rejected',(await request('entries','GET',undefined,{query:'?limit=100000'})).status,400);
  const originalFetch=globalThis.fetch;let pages=0,changed=false;globalThis.fetch=async path=>{pages++;if(pages===2&&!changed){await pg.query("UPDATE bunyan.entries SET amount=2 WHERE id='page-1'");changed=true}return request('entries','GET',undefined,{query:new URL(String(path),origin).search})};try{const all=await loadEntries();check('All pages retained',all.length,Number((await pg.query('SELECT count(*) n FROM bunyan.entries WHERE deleted_at IS NULL')).rows[0].n));check('Concurrent change triggers consistent reload',pages>=4,true);check('Reload gets changed value',all.find(e=>e.id==='page-1').amount,2)}finally{globalThis.fetch=originalFetch}
+ const attribution=await (await request('entries','POST',{...payment,description:'فحص نسبة المراجعة'})).json();
+ await pg.query("UPDATE bunyan.entries SET created_by_id='legacy-owner' WHERE id=$1",[attribution.id]);
+ check('Review succeeds for entry by another user',(await request('review','POST',{id:attribution.id,version:attribution.version,reviewed:false,confirmed:true})).status,200);
+ check('Review audit attributes current actor',(await pg.query("SELECT actor_id FROM bunyan.audit_events WHERE entry_id=$1 AND action='review_reset' ORDER BY occurred_at DESC LIMIT 1",[attribution.id])).rows[0].actor_id,'project-admin');
  console.log('PASS: '+checks.length+' hardening and compatibility checks.');
 }finally{await pg.close();delete globalThis.__bunyanTestNeon}

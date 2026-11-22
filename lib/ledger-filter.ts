@@ -1,0 +1,4 @@
+import {type Entry} from './accounts';
+import {workOf,kindOf} from './categories';
+export function normalizeLedgerSearch(value:string){return value.normalize('NFKC').replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).toLocaleLowerCase().trim()}
+export function matchesLedgerEntry(e:Entry,f:{search?:string,category?:string,kind?:string,party?:string,from?:string,to?:string}){const {search='',category='',kind='',party='',from='',to=''}=f;const displayed=e.date.split('-').reverse().join('/');return (!from||e.date>=from)&&(!to||e.date<=to)&&(!party||e.party===party)&&(!category||workOf(e.category)===category)&&(!kind||kindOf(e.category)===kind)&&normalizeLedgerSearch([e.party,e.description,e.category,e.date,displayed,String(e.amount/100),e.createdBy||'',e.reference||'BN-'+e.id].join(' ')).includes(normalizeLedgerSearch(search))}

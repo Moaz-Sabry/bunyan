@@ -1,10 +1,13 @@
 'use client';
+import {useAppLayerBack} from '../lib/use-app-navigation';
 import {useEffect,useState} from 'react';
 import {Plus,Users,ShieldCheck,Pencil,X,Trash2} from 'lucide-react';
 type User={id:string,username:string,name:string,canAdd:boolean,canEdit:boolean,active:boolean,admin?:boolean};
 const blank={id:'',username:'',name:'',canAdd:true,canEdit:false,active:true};
 export default function UserManagement(){
  const [users,setUsers]=useState<User[]>([]),[editing,setEditing]=useState<User|null>(null),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[deleting,setDeleting]=useState<User|null>(null);
+ useAppLayerBack(()=>{setEditing(null);setPassword('')},!!editing);
+ useAppLayerBack(()=>setDeleting(null),!!deleting);
  async function load(){setError('');try{const r=await fetch('/api/users');const v=await r.json() as {items:User[],error?:string};if(!r.ok)throw Error(v.error);setUsers(v.items)}catch(e){setError(e instanceof Error?e.message:'تعذر تحميل المستخدمين')}}
  useEffect(()=>{void load()},[]);
  async function save(e:React.FormEvent){e.preventDefault();if(!editing)return;setBusy(true);setError('');try{const r=await fetch('/api/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...editing,id:editing.id||undefined,password:password||undefined})});const v=await r.json() as {items:User[],error?:string};if(!r.ok)throw Error(v.error);setEditing(null);setPassword('');await load();setMessage('تم حفظ المستخدم وصلاحياته')}catch(e){setError(e instanceof Error?e.message:'تعذر الحفظ')}finally{setBusy(false)}}

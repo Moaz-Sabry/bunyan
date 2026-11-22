@@ -1,3 +1,4 @@
+import {stampEntryActor} from '../../../lib/audit-entry-actor';
 import {getDb} from '../../../db';
 import {catalogItems,customItems,auditEvents,entries,contractorAgreements,ledgerState} from '../../../db/schema';
 import {requireAdmin,requireUnlocked} from '../../../lib/project-lock';
@@ -52,6 +53,7 @@ export async function PATCH(request:Request){
  db.insert(catalogItems).values({id:catalogKey(kind,previousName),kind,name:previousName,createdAt:now,updatedAt:now,deletedAt:now}).onConflictDoUpdate({target:catalogItems.id,set:{deletedAt:now,updatedAt:now}}),
  ...rows.map(row=>db.update(entries).set({party:name,duplicateKey:expenseKey({...row,party:name}),updatedAt:now,updatedBy:actor.name,changeReason:'تعديل اسم الجهة: '+previousName+' ← '+name,version:row.version+1}).where(and(eq(entries.id,row.id),eq(entries.version,row.version)))),
  ...(kind==='party'?[db.update(contractorAgreements).set({party:name,updatedAt:now,version:sql`${contractorAgreements.version}+1`}).where(eq(contractorAgreements.party,previousName))]:[]),
+ ...rows.map(row=>stampEntryActor(db,row.id,now,actor)),
  db.insert(auditEvents).values({id:crypto.randomUUID(),entryId:catalogKey(kind,name),action:'catalog_rename',actorId:actor.id,actorName:actor.name,occurredAt:now,beforeJson:JSON.stringify({name:previousName}),afterJson:JSON.stringify({name}),reason:'تعديل الاسم من مكانه'})
  ]);
  return Response.json({ok:true,name},{headers});
