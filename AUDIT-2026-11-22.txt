@@ -15,6 +15,7 @@ Fixed
 - Administrator payment statement builder expanded by default; both now start collapsed.
 - Owner lacked item/part/party filters; shared matching handles Arabic digits and displayed numeric dates.
 - Desktop owner Home had no visible expense action.
+- Desktop administrator backup/security/owner-preview tools were hidden; they are now available inside More.
 - Owner repeated the Home return action.
 - Ledger presentation now uses shared compact cards on both roles.
 - Review displayed only one funding source and raw ISO dates.
