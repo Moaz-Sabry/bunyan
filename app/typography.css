@@ -1,0 +1,18 @@
+/* Approved interface typography. Logo lettering remains frozen SVG artwork. */
+@font-face{font-family:'IBM Plex Sans Arabic';src:url('/fonts/IBMPlexSansArabic-Medium.woff2') format('woff2');font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:'IBM Plex Sans Arabic';src:url('/fonts/IBMPlexSansArabic-SemiBold.woff2') format('woff2');font-style:normal;font-weight:600;font-display:swap}
+@font-face{font-family:'IBM Plex Sans Arabic';src:url('/fonts/IBMPlexSansArabic-Bold.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
+:root{--bunyan-font:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;--ink:#29231f;--muted:#756b63;--canvas:#faf8f3;--bunyan-heading:#3d2b20}
+body{background:var(--canvas)!important;color:var(--ink)!important;font-weight:500}
+.app,.client-app,.viewer-login-page{background:var(--canvas)}
+.app .content,.client-app .client-main{background:var(--canvas)!important}
+body :is(p,small,label,dt,dd,input,select,textarea,time,td,th,summary){font-weight:500!important}
+body :is(button,a,summary),body button :is(span,b,strong){font-weight:600!important}
+body :is(h1,h2,b,strong){font-weight:700!important}
+body :is(h3,h4,h5,h6){font-weight:600!important}
+body :is(h1,h2,h3,h4,h5,h6),body .reference-welcome h1,body .reference-mobile-title,body .eyebrow{color:var(--bunyan-heading)!important}
+body :is(button,input,select,textarea){font-family:var(--bunyan-font)}
+body :is(input,select,textarea){color:var(--ink)}
+body .reference-welcome p,body .subtitle,body .form-hint,body .login-description,body .login-eyebrow,body .viewer-login-brand>small,body .owner-section-caption,body .owner-update-note,body .compact-entry-meta,body .entry-attribution,body .owner-detail-facts dt,body .detail-kind,body .movement-balance{color:var(--muted)!important;font-weight:500!important}
+body .finance-card>strong,body .compact-entry-value strong,body .owner-detail-amount{font-weight:700!important;font-variant-numeric:tabular-nums}
+@media print{body{background:#fff!important;color:#29231f!important}}
