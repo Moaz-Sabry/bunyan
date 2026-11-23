@@ -27,7 +27,7 @@ img.reference-brand {
 
 .sidebar .brand > .reference-brand,
 .reference-owner-sidebar > .reference-brand {
-  width: 112px;
+  width: 130px;
   margin-inline: auto;
 }
 
@@ -36,7 +36,7 @@ img.reference-brand {
 }
 
 .mobile-brand > .reference-brand {
-  width: 68px;
+  width: 82px;
 }
 
 .statement-brand {
@@ -93,6 +93,15 @@ img.reference-brand {
   font-size: 11px;
   line-height: 1.6;
   font-weight: 600;
+}
+
+@media screen and (max-width: 800px) {
+  .reference-mobile-header.mobile-app-header,
+  .reference-client-header.client-header {
+    height: 106px;
+    padding-top: 10px;
+    padding-bottom: 6px;
+  }
 }
 
 @media screen and (max-width: 600px) {
