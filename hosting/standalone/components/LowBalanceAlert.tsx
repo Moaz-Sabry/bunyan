@@ -15,7 +15,7 @@ export default function LowBalanceAlert({balance,ready}:{balance:number,ready:bo
  async function notify(){
  try{if(localStorage.getItem(key)==='1')return}catch{}
  const title='تنبيه رصيد أعمال برج العاصمة';
- const options={body:`الرصيد الحالي ${money(balance)} ج.م، أقل من ٥٠٠٠ جنيه.`,icon:'/icons/icon-192.png',tag:'bunyan-low-balance'};
+ const options={body:`الرصيد الحالي ${money(balance)} ج.م، أقل من ٥٠٠٠ جنيه.`,icon:'/icons/icon-192-v4.png',tag:'bunyan-low-balance'};
  try{const registration='serviceWorker' in navigator?await navigator.serviceWorker.getRegistration():undefined;if(cancelled)return;if(registration)await registration.showNotification(title,options);else new Notification(title,options);try{localStorage.setItem(key,'1')}catch{}}catch{}
  }
  notify();return()=>{cancelled=true};

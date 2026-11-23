@@ -1,0 +1,170 @@
+/* Use the locally hosted Noto Arabic for interface copy, with the existing
+   dedicated digit faces retaining clear financial figures at every weight. */
+:root {
+  --bunyan-font: NumberDigits, ReferenceArabic, Tahoma, Arial, sans-serif;
+}
+
+body,
+button,
+input,
+select,
+textarea,
+.chart-axis,
+.weekly-text pre {
+  font-family: var(--bunyan-font);
+}
+
+/* One approved, self-contained artwork on every application surface. */
+img.reference-brand {
+  display: block;
+  width: 92px;
+  height: auto;
+  max-width: 100%;
+  flex: 0 0 auto;
+  object-fit: contain;
+  object-position: center;
+}
+
+.sidebar .brand > .reference-brand,
+.reference-owner-sidebar > .reference-brand {
+  width: 112px;
+  margin-inline: auto;
+}
+
+.mobile-brand {
+  min-width: 0;
+}
+
+.mobile-brand > .reference-brand {
+  width: 68px;
+}
+
+.statement-brand {
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.statement-brand > .reference-brand {
+  width: 104px;
+}
+
+.statement-brand > small {
+  margin-top: 0;
+  text-align: center;
+}
+
+.statement-toolbar > div:first-child > .reference-brand {
+  width: 34px;
+}
+
+.weekly-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.viewer-login-page {
+  overflow-x: clip;
+}
+
+.viewer-login-card {
+  min-width: 0;
+}
+
+.viewer-login-brand {
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  margin-bottom: 22px;
+  text-align: center;
+}
+
+.viewer-login-brand > .reference-brand {
+  width: 136px;
+}
+
+.viewer-login-brand > small {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+  font-weight: 600;
+}
+
+@media screen and (max-width: 600px) {
+  .viewer-login-page {
+    padding: 20px 16px;
+  }
+
+  .viewer-login-card {
+    padding: 24px 20px;
+  }
+
+  .viewer-login-brand {
+    margin-bottom: 18px;
+  }
+
+  .viewer-login-brand > .reference-brand {
+    width: 124px;
+  }
+
+  .viewer-login-card > .creator-credit {
+    margin-top: 20px;
+    padding-top: 16px;
+  }
+
+  .statement-brand > .reference-brand {
+    width: 88px;
+  }
+}
+
+@media print {
+  body,
+  button,
+  input,
+  select,
+  textarea,
+  .chart-axis,
+  .weekly-text pre {
+    font-family: var(--bunyan-font);
+  }
+
+  .statement-brand {
+    align-items: center !important;
+    gap: 1.5mm !important;
+    break-inside: avoid;
+  }
+
+  .statement-brand > .reference-brand,
+  .owner-print-heading > .reference-brand {
+    display: block !important;
+    width: 26mm !important;
+    height: auto !important;
+    max-width: 100% !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .statement-brand > small {
+    margin-top: 0 !important;
+  }
+
+  .owner-print-heading > .reference-brand {
+    margin-bottom: 2mm;
+  }
+
+  .print-credit > .reference-brand {
+    width: 18mm;
+    height: auto;
+    margin: 0 auto 2mm;
+  }
+
+  body:has(.owner-print-heading) .print-credit > .reference-brand,
+  body:has(.weekly-heading) .print-credit > .reference-brand {
+    display: none;
+  }
+}
