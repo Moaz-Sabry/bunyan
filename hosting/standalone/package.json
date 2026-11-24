@@ -17,6 +17,8 @@
     "@hookform/resolvers": "^5.7.1",
     "@neondatabase/serverless": "^1.0.2",
     "@shadcn/react": "^0.3.0",
+    "@simplewebauthn/browser": "13.2.2",
+    "@simplewebauthn/server": "14.1.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "cmdk": "^1.1.1",

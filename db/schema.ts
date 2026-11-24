@@ -67,3 +67,6 @@ export const loginBuckets=sqliteTable('login_buckets',{key:text('key').primaryKe
 export const accountCredentials=sqliteTable('account_credentials',{subject:text('subject').primaryKey(),salt:text('salt').notNull(),passwordHash:text('password_hash').notNull(),configuration:text('configuration').notNull()});
 export const ledgerState=sqliteTable('ledger_state',{id:integer('id').primaryKey(),revision:integer('revision').notNull()});
 export const referenceCounter=sqliteTable('reference_counter',{id:integer('id').primaryKey(),nextValue:integer('next_value').notNull()});
+
+export const passkeys=sqliteTable('passkeys',{id:text('id').primaryKey(),userId:text('user_id').notNull(),publicKey:text('public_key').notNull(),counter:integer('counter').notNull(),credentialVersion:text('credential_version').notNull(),createdAt:text('created_at').notNull()});
+export const passkeyChallenges=sqliteTable('passkey_challenges',{id:text('id').primaryKey(),challenge:text('challenge').notNull(),purpose:text('purpose').notNull(),userId:text('user_id'),credentialVersion:text('credential_version'),expires:integer('expires').notNull()});

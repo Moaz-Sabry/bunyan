@@ -120,6 +120,13 @@
       "when": 1795023844369,
       "tag": "0016_auth_and_ledger_safety",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1795555000000,
+      "tag": "0017_passkeys",
+      "breakpoints": true
     }
   ]
 }

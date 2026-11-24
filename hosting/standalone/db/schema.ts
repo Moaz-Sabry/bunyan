@@ -67,3 +67,6 @@ export const loginBuckets=application.table('login_buckets',{key:text('key').pri
 export const accountCredentials=application.table('account_credentials',{subject:text('subject').primaryKey(),salt:text('salt').notNull(),passwordHash:text('password_hash').notNull(),configuration:text('configuration').notNull()});
 export const ledgerState=application.table('ledger_state',{id:bigint('id',{mode:'number'}).primaryKey(),revision:bigint('revision',{mode:'number'}).notNull()});
 export const referenceCounter=application.table('reference_counter',{id:bigint('id',{mode:'number'}).primaryKey(),nextValue:bigint('next_value',{mode:'number'}).notNull()});
+
+export const passkeys=application.table('passkeys',{id:text('id').primaryKey(),userId:text('user_id').notNull(),publicKey:text('public_key').notNull(),counter:bigint('counter',{mode:'number'}).notNull(),credentialVersion:text('credential_version').notNull(),createdAt:text('created_at').notNull()});
+export const passkeyChallenges=application.table('passkey_challenges',{id:text('id').primaryKey(),challenge:text('challenge').notNull(),purpose:text('purpose').notNull(),userId:text('user_id'),credentialVersion:text('credential_version'),expires:bigint('expires',{mode:'number'}).notNull()});
