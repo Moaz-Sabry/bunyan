@@ -1,0 +1,64 @@
+import webpush from 'web-push';
+import {getDb} from '../db';
+import {projectNotifications,pushSubscriptions,pushDeliveries} from '../db/schema';
+import {eq,and,sql,desc,inArray} from 'drizzle-orm';
+import {digest} from './auth-crypto';
+import {formatMoney} from './accounts';
+const appOrigin='https://bunyan-pi-gilt.vercel.app';
+export function pushConfigured(){return !!process.env.VAPID_PUBLIC_KEY&&!!process.env.VAPID_PRIVATE_KEY}
+export function validPushEndpoint(value:string){try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&(url.hostname==='fcm.googleapis.com'||url.hostname==='web.push.apple.com'||url.hostname==='updates.push.services.mozilla.com'||url.hostname.endsWith('.push.services.mozilla.com')||url.hostname.endsWith('.notify.windows.com')||url.hostname.endsWith('.push.microsoft.com'))}catch{return false}}
+export function notificationView(item:typeof projectNotifications.$inferSelect){
+ const title=item.type==='low_balance'?'تنبيه انخفاض رصيد الخزنة':item.type==='income'?'دفعة واردة':'مصروف';
+ const body=item.type==='low_balance'?`رصيد الخزنة ${formatMoney(item.amount)} ج.م، أقل من ٥٠٠٠ جنيه.`:`${item.description} — ${formatMoney(item.amount)} ج.م${item.party?' — '+item.party:''}`;
+ return {id:item.id,entryId:item.entryId,type:item.type,title,body,amount:item.amount,date:item.date,description:item.description,party:item.party,version:item.version,deleted:item.deleted,updatedAt:item.updatedAt};
+}
+export async function activePushSubscription(subscription:typeof pushSubscriptions.$inferSelect){
+ // Re-use normal identity validation; revoked/expired sessions and disabled accounts
+ // cannot continue receiving private financial notifications on an old device.
+ const db=getDb();const {projectSessions}=await import('../db/schema');
+ const [session]=await db.select().from(projectSessions).where(eq(projectSessions.tokenHash,subscription.sessionHash));
+ if(!session||session.expires<=Date.now())return null;
+ // projectIdentity hashes a raw cookie, so inspect session-linked identity with the
+ // same account state rules through the shared account resolver instead.
+ const {passkeyAccount}=await import('./passkey-account');
+ const subject=session.userId|| (session.role==='admin_user'?'project-admin':session.role==='viewer'?'legacy-owner':'');
+ if(subject!==subscription.userId)return null;
+ const account=subject?await passkeyAccount(subject):null;
+ return account?{id:account.id,role:account.role}:null;
+}
+async function deliver(item:typeof projectNotifications.$inferSelect,subscription:typeof pushSubscriptions.$inferSelect,role:string){
+ const db=getDb(),id=await digest(subscription.id+'\n'+item.id),now=Date.now();
+ const [claimed]=await db.insert(pushDeliveries).values({id,notificationId:item.id,subscriptionId:subscription.id,version:item.version,deliveredVersion:0,claimedUntil:now+20000}).onConflictDoUpdate({target:pushDeliveries.id,set:{version:item.version,claimedUntil:now+20000},setWhere:sql`(${pushDeliveries.version}<${item.version} OR (${pushDeliveries.version}=${item.version} AND ${pushDeliveries.deliveredVersion}<${item.version} AND ${pushDeliveries.claimedUntil}<${now}))`}).returning({id:pushDeliveries.id});
+ if(!claimed)return;
+ try{
+  // Re-read immediately before sending so a queued prior revision cannot replace
+  // the latest entry details. The stable tag also replaces visible OS cards.
+  const [current]=await db.select().from(projectNotifications).where(eq(projectNotifications.id,item.id));
+  if(!current||current.version!==item.version){await db.update(pushDeliveries).set({claimedUntil:0}).where(and(eq(pushDeliveries.id,id),eq(pushDeliveries.version,item.version)));return}
+  const view=notificationView(current),path=role==='admin_user'?'/':'/client';
+  const url=path+'?notification='+encodeURIComponent(current.entryId||'cash-low');
+  await webpush.sendNotification({endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},JSON.stringify({...view,tag:'bunyan-'+current.id,url,renotify:false}),{vapidDetails:{subject:appOrigin,publicKey:process.env.VAPID_PUBLIC_KEY!,privateKey:process.env.VAPID_PRIVATE_KEY!},TTL:86400,urgency:'normal',topic:(await digest(current.id)).slice(0,32),timeout:5000});
+  await db.update(pushDeliveries).set({deliveredVersion:item.version,claimedUntil:0}).where(and(eq(pushDeliveries.id,id),eq(pushDeliveries.version,item.version)));
+ }catch(error){
+  const status=Number((error as {statusCode?:number})?.statusCode);
+  if(status===404||status===410){await db.batch([db.delete(pushSubscriptions).where(eq(pushSubscriptions.id,subscription.id)),db.delete(pushDeliveries).where(eq(pushDeliveries.subscriptionId,subscription.id))]);return}
+  await db.update(pushDeliveries).set({claimedUntil:0}).where(and(eq(pushDeliveries.id,id),eq(pushDeliveries.version,item.version)));
+ }
+}
+export async function sendProjectNotifications(entryId?:string,onlySubscriptionId?:string){
+ if(!pushConfigured())return;
+ try{
+  const db=getDb();const items=await db.select().from(projectNotifications).where(entryId==='cash-low'?eq(projectNotifications.id,'cash-low'):entryId?inArray(projectNotifications.id,['entry:'+entryId,'cash-low']):undefined).orderBy(desc(projectNotifications.updatedAt)).limit(100);
+  const subscriptions=await db.select().from(pushSubscriptions).where(onlySubscriptionId?eq(pushSubscriptions.id,onlySubscriptionId):undefined).limit(100);
+  await Promise.allSettled(subscriptions.map(async subscription=>{
+   if(!validPushEndpoint(subscription.endpoint))return;
+   const identity=await activePushSubscription(subscription);if(!identity)return;
+   // At most two messages for one committed financial save; all device sends
+   // have their own bounded transport timeout.
+   await Promise.allSettled(items.map(item=>deliver(item,subscription,identity.role)));
+  }));
+ }catch{
+  // Financial saves have already committed. Bell records stay in the database
+  // even if a push provider is temporarily unavailable.
+ }
+}

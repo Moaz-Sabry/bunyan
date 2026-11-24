@@ -1,0 +1,6 @@
+/* Compact, consistently centered section exits on both account interfaces. */
+.section-close{display:inline-flex!important;align-items:center;justify-content:center;width:42px!important;height:42px;min-width:42px;min-height:42px;padding:0!important;gap:0;border-radius:12px;flex:0 0 42px}
+.section-close svg{display:block;flex-shrink:0}
+.page-head{align-items:center}
+.owner-section-content>.section-close{margin-inline-start:auto;margin-inline-end:0}
+@media print{.section-close{display:none!important}}

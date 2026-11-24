@@ -114,14 +114,14 @@
  .statement-section-title h2,.allocation-title{font-size:12pt}
  .statement-section-title>span{font-size:8pt}
  .statement-section-title button{display:none}
+ /* Six columns match the six cells rendered by PaymentStatement. */
  .statement-table th:nth-child(1){width:5%}
- .statement-table th:nth-child(2){width:13%}
- .statement-table th:nth-child(3){width:26%}
- .statement-table th:nth-child(4){width:16%}
- .statement-table th:nth-child(5){width:15%}
- .statement-table th:nth-child(6){width:12%}
- .statement-table th:nth-child(7){width:13%}
- .statement-table td:nth-child(7),.allocation-table td:not(:first-child){font-family:NumberDigits,Arial,sans-serif;direction:ltr;unicode-bidi:isolate;white-space:nowrap!important;overflow-wrap:normal}
+ .statement-table th:nth-child(2){width:14%}
+ .statement-table th:nth-child(3){width:31%}
+ .statement-table th:nth-child(4){width:19%}
+ .statement-table th:nth-child(5){width:16%}
+ .statement-table th:nth-child(6){width:15%}
+ .statement-table td:nth-child(6),.allocation-table td:not(:first-child){font-family:NumberDigits,var(--bunyan-font),Arial,sans-serif;direction:ltr;unicode-bidi:isolate;white-space:normal!important;overflow-wrap:break-word}
  .statement-table .entry-attachments{display:none}
  .allocation-title{margin:6mm 0 3mm;break-after:avoid}
  .allocation-table th:first-child{width:37%}
@@ -180,4 +180,41 @@
  .financial-table td:last-child,.allocation-table td:last-child{direction:ltr;unicode-bidi:isolate;white-space:nowrap!important;font-size:9pt!important}.category-statement .financial-table th:nth-child(1){width:17%}.category-statement .financial-table th:nth-child(2){width:38%}.category-statement .financial-table th:nth-child(3){width:27%}.category-statement .financial-table th:nth-child(4){width:18%}.category-statement .financial-table td:last-child{font-weight:750!important}
  .receipt-description{font-size:9pt!important;line-height:1.8!important;margin:3mm 0!important}.statement-section-title{break-after:avoid;margin:5mm 0 3mm!important}.statement-section-title h2{font-size:12pt!important}.statement-note{font-size:8pt!important;line-height:1.9!important;margin:4mm 0!important;break-inside:avoid}.statement-bottom{border-top:1px solid #d8d2c6!important;padding-top:3mm!important;margin-top:6mm!important;font-size:8pt!important;break-inside:avoid}.statement-bottom .creator-credit{font-size:8pt!important}
  .catalog-tabs,.catalog-add,.catalog-list-tools,.catalog-manager .icon-button,.activity-icon{display:none!important}.catalog-list{display:block}.catalog-list>article{break-inside:avoid}.activity-event{display:block}.audit-event p{font-size:9pt}.activity-device{font-size:8pt}
+}
+
+/* Give Arabic words their own lines and keep numeric runs out of neighbouring cells. */
+body .statement-paper :is(.financial-table,.statement-table,.allocation-table,.combined-receipts-table) :is(th,td),
+body .weekly-items-table :is(th,td){word-break:normal;overflow-wrap:break-word;letter-spacing:normal;line-height:1.9;text-align:right;vertical-align:top}
+body .statement-paper :is(.financial-table,.statement-table,.allocation-table,.combined-receipts-table) td small{display:block;margin-top:4px;line-height:1.8;white-space:normal}
+body :is(.statement-paper,.weekly-report) .report-amount{direction:ltr;unicode-bidi:isolate;text-align:right;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere}
+body .statement-paper .statement-header>div{min-width:0}
+body .statement-paper .statement-header>div:last-child{flex:1;overflow-wrap:break-word}
+body .statement-paper .statement-brand{flex:none}
+body .weekly-heading h3{line-height:1.9;margin-top:12px;overflow-wrap:break-word}
+@media screen and (max-width:600px){
+ body .statement-paper .statement-header{align-items:center;gap:14px}
+ body .statement-paper .statement-header h1{font-size:18px;line-height:1.85}
+ body .statement-paper .statement-brand>.reference-brand{width:76px}
+ body .statement-paper .statement-header small{font-size:10px;line-height:1.8;display:block}
+ body .statement-paper .statement-totals{grid-template-columns:1fr}
+ body .statement-paper .statement-totals>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 12px;padding:12px;border-inline:0;border-bottom:1px solid #dfd9cf}
+ body .statement-paper .statement-totals>div:last-child{border-bottom:0}
+ body .statement-paper .statement-totals strong{font-size:24px;margin:0;line-height:1.6}
+}
+@media print{
+ body .report-mobile-hint{display:none!important}
+ body .statement-paper :is(.financial-table,.statement-table,.allocation-table,.combined-receipts-table) :is(th,td),body .weekly-items-table :is(th,td){font-family:var(--bunyan-font)!important;font-size:8.5pt!important;line-height:1.9!important;padding:2.7mm 1.8mm!important;white-space:normal!important;word-break:normal!important;overflow-wrap:break-word!important;letter-spacing:normal!important}
+ body .statement-paper :is(.financial-table,.statement-table,.allocation-table,.combined-receipts-table) td small{font-size:7.5pt!important;line-height:1.8!important;margin-top:1mm!important}
+ body .statement-paper :is(.financial-table,.statement-table,.allocation-table,.combined-receipts-table) .report-amount,body .weekly-items-table .report-amount{font-family:NumberDigits,var(--bunyan-font),Arial,sans-serif!important;direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere!important}
+ body .statement-paper .financial-table.report-income th:nth-child(n),body .statement-paper .financial-table.report-expense th:nth-child(n){width:auto!important}
+ body .statement-paper .statement-header h1{overflow-wrap:break-word!important;line-height:1.85!important}
+ body .statement-paper .statement-header small{display:block;line-height:1.8!important}
+ body .statement-paper .statement-totals strong{white-space:normal!important;overflow-wrap:anywhere!important}
+ body .statement-paper .statement-bottom{gap:5mm;flex-wrap:wrap;line-height:1.8}
+ body .weekly-heading{display:flex;align-items:center;justify-content:space-between;gap:8mm;break-after:avoid}
+ body .weekly-heading h3{font-size:12pt;line-height:1.9;margin-top:0}
+ body .weekly-items h3{margin:0 0 3mm;break-after:avoid}
+ body .weekly-items-table{width:100%!important;min-width:0!important;table-layout:fixed!important}
+ body .weekly-items-table th:last-child,body .weekly-items-table td:last-child{width:28%}
+ body .weekly-items-table tfoot td{font-weight:700!important}
 }

@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node tests/postgres-check.mjs && node tests/hardening-check.mjs && node tests/design-check.mjs"
+    "test": "node tests/postgres-check.mjs && node tests/hardening-check.mjs && node tests/design-check.mjs && node tests/notifications-check.mjs && node tests/notification-worker-check.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
@@ -39,6 +39,7 @@
     "sonner": "^2.0.8",
     "tailwind-merge": "3.6.0",
     "vaul": "^1.1.2",
+    "web-push": "3.6.7",
     "zod": "^3.25.76"
   },
   "devDependencies": {
@@ -48,6 +49,7 @@
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
+    "@types/web-push": "3.6.4",
     "drizzle-kit": "0.31.10",
     "eslint": "9.39.4",
     "eslint-config-next": "16.3.4",

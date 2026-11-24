@@ -1,0 +1,14 @@
+'use client';
+import {useCallback,useSyncExternalStore} from 'react';
+export type ProjectNotification={id:string,entryId:string|null,type:'income'|'expense'|'low_balance',title:string,body:string,amount:number,date:string,description:string,party:string,version:number,updatedAt:string,deleted:boolean};
+type Snapshot={items:ProjectNotification[],publicKey:string,available:boolean,loaded:boolean,error:string,seenAt:string};
+const empty:Snapshot={items:[],publicKey:'',available:false,loaded:false,error:'',seenAt:''};
+type Feed={value:Snapshot,listeners:Set<()=>void>,pending:Promise<void>|null,timer:ReturnType<typeof setInterval>|null,stop:(()=>void)|null};
+const feeds=new Map<string,Feed>();
+function feedFor(userId:string){let feed=feeds.get(userId);if(!feed){feed={value:empty,listeners:new Set(),pending:null,timer:null,stop:null};feeds.set(userId,feed)}return feed}
+function publish(feed:Feed,value:Snapshot){feed.value=value;for(const listener of feed.listeners)listener()}
+function savedSeen(userId:string){try{return localStorage.getItem('bunyan-notification-seen:'+userId)||''}catch{return ''}}
+export function refreshNotificationFeed(userId:string){const feed=feedFor(userId);if(feed.pending)return feed.pending;feed.pending=fetch('/api/notifications',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error();const data=await r.json();publish(feed,{items:data.items,publicKey:data.publicKey,available:data.available,loaded:true,error:'',seenAt:savedSeen(userId)})}).catch(()=>publish(feed,{...feed.value,loaded:true,error:'تعذر تحميل التنبيهات. حاول مرة أخرى.'})).finally(()=>{feed.pending=null});return feed.pending}
+export function markNotificationsSeen(userId:string){const feed=feedFor(userId),seenAt=new Date().toISOString();try{localStorage.setItem('bunyan-notification-seen:'+userId,seenAt)}catch{}publish(feed,{...feed.value,seenAt})}
+function subscribe(userId:string,listener:()=>void){const feed=feedFor(userId);feed.listeners.add(listener);if(feed.listeners.size===1){void refreshNotificationFeed(userId);const update=()=>{if(document.visibilityState==='visible')void refreshNotificationFeed(userId)};feed.timer=setInterval(update,15000);window.addEventListener('focus',update);document.addEventListener('visibilitychange',update);window.addEventListener('bunyan-ledger-saved',update);feed.stop=()=>{window.removeEventListener('focus',update);document.removeEventListener('visibilitychange',update);window.removeEventListener('bunyan-ledger-saved',update)}}return()=>{feed.listeners.delete(listener);if(!feed.listeners.size){if(feed.timer)clearInterval(feed.timer);feed.stop?.();feed.stop=null}}}
+export function useNotificationFeed(userId:string){return useSyncExternalStore(useCallback(listener=>subscribe(userId,listener),[userId]),useCallback(()=>feedFor(userId).value,[userId]),()=>empty)}

@@ -26,3 +26,5 @@ The live application is https://bunyan-pi-gilt.vercel.app.
 - Login sessions last a fixed twenty days from sign-in, with matching server expiry and persistent HttpOnly cookie. Logout and password-change revocation remain immediate. Never store credentials in browser storage.
 
 - Optional passkeys use SimpleWebAuthn with required device verification, discoverable credentials, canonical production RP/origin, five-minute atomic single-use challenges and password confirmation for enrollment. Password changes invalidate existing passkeys via credential-version binding. Keep normal password login and twenty-day sessions available. Biometrics stay on the device.
+
+- Latest override: do not mount the first-login release bulletin on either interface. Keep existing historical claim records unchanged. Visible section return text is removed; retain clear accessible X exits. The bell contains durable per-entry income/expense notices, coalescing edits under one stable ID; no login/audit notices. Web Push is device-opt-in, with single low-balance alert below5000EGP, stable OS tags, session revocation and no secret VAPID values in source.

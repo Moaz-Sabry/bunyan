@@ -1,3 +1,4 @@
+import {sendProjectNotifications} from '../../../lib/project-notifications';
 import {stampEntryActor} from '../../../lib/audit-entry-actor';
 import {env} from '../../../lib/runtime-env';
 import {requireUnlocked,requireAdmin,requireEntryPermission} from '../../../lib/project-lock';
@@ -68,9 +69,9 @@ export async function POST(request:Request){
  const confirmed=b.allowDuplicate&&candidates.every(e=>b.duplicateIds?.includes(e.id));
  if(candidates.length&&!confirmed)return Response.json({error:'يوجد مصروف مشابه مسجّل بالفعل. راجعه قبل الحفظ.',code:'SIMILAR_EXPENSE',duplicates:candidates.map(e=>visibleEntry({...e,attachments:[]}))},{status:409,headers:noStore});
  const now=new Date().toISOString(),actor=identity.name,review={reviewStatus:identity.role==='admin'?'reviewed':'pending',reviewedAt:identity.role==='admin'?now:null,reviewedBy:identity.role==='admin'?actor:null},duplicate={duplicateKey:expenseKey(b),duplicateOverride:confirmed?1:0};
- if(old){const [updated]=await db.batch([db.update(entries).set({...fields,...review,...duplicate,updatedAt:now,updatedBy:actor,changeReason:b.changeReason||'تعديل العملية',version:old.version+1}).where(and(eq(entries.id,old.id),eq(entries.version,old.version),isNull(entries.deletedAt))).returning(),stampEntryActor(db,old.id,now,identity)]);const v=updated[0];return v?Response.json(v,{headers:noStore}):conflict()}
+ if(old){const [updated]=await db.batch([db.update(entries).set({...fields,...review,...duplicate,updatedAt:now,updatedBy:actor,changeReason:b.changeReason||'تعديل العملية',version:old.version+1}).where(and(eq(entries.id,old.id),eq(entries.version,old.version),isNull(entries.deletedAt))).returning(),stampEntryActor(db,old.id,now,identity)]);const v=updated[0];if(v)await sendProjectNotifications(v.id);return v?Response.json(v,{headers:noStore}):conflict()}
  const id=b.id||crypto.randomUUID();
- const result=await db.batch([db.insert(entryReferences).values({entryId:id}),db.insert(entries).values({id,...fields,...review,...duplicate,createdBy:actor,createdById:identity.id,reference:sql`'BN-' || lpad((SELECT seq FROM bunyan.entry_references WHERE entry_id=${id})::text,6,'0')`,createdAt:now,updatedAt:now,updatedBy:actor,changeReason:'تسجيل العملية'}).returning()]);return Response.json(result[1][0],{headers:noStore});
+ const result=await db.batch([db.insert(entryReferences).values({entryId:id}),db.insert(entries).values({id,...fields,...review,...duplicate,createdBy:actor,createdById:identity.id,reference:sql`'BN-' || lpad((SELECT seq FROM bunyan.entry_references WHERE entry_id=${id})::text,6,'0')`,createdAt:now,updatedAt:now,updatedBy:actor,changeReason:'تسجيل العملية'}).returning()]);await sendProjectNotifications(id);return Response.json(result[1][0],{headers:noStore});
  }catch(error){
  if([error,(error as {cause?:unknown})?.cause,((error as {cause?:{cause?:unknown}})?.cause)?.cause].some(e=>String(e).includes('PAYMENT_BALANCE_EXCEEDED')))return Response.json({error:'رصيد إحدى الدفعات لم يعد يكفي. حدّث الحسابات وراجع التوزيع.'},{status:409,headers:noStore});
  if(attempted&&String(error).includes('DUPLICATE_EXPENSE')){const candidates=await duplicateCandidates(attempted);return Response.json({error:'أُضيف مصروف مشابه أثناء الحفظ. راجعه أولًا.',code:'SIMILAR_EXPENSE',duplicates:candidates.map(e=>visibleEntry({...e,attachments:[]}))},{status:409,headers:noStore})}
@@ -82,10 +83,10 @@ export async function DELETE(request:Request){
  try{const denied=await requireAdmin(request);if(denied)return denied;const parsed=z.object({id:z.string().min(1),reason:z.string().trim().max(500).optional(),version:z.number().int().nonnegative().optional()}).safeParse(await request.json());if(!parsed.success)return Response.json({error:'راجع العملية المطلوب حذفها.'},{status:400});const {id,reason,version}=parsed.data,db=getDb();
  const [old]=await db.select().from(entries).where(eq(entries.id,id));if(!old)return Response.json({error:'العملية غير موجودة.'},{status:404});if(version!==undefined&&version!==old.version)return conflict();
  const linked=await db.select({id:entries.id}).from(entries).where(sql`(${entries.paymentId}=${id} OR EXISTS(SELECT 1 FROM jsonb_array_elements(${entries.paymentAllocations}) a WHERE (a.value->>'paymentId')=${id}))`).limit(1);if(linked.length)return Response.json({error:'لا يمكن حذف دفعة مرتبطة بمصروفات. افصل المصروفات عنها أولًا.'},{status:409});
- 
+
  // Retain the original entry snapshot in the database audit trigger. No trash copy.
  const now=new Date().toISOString(),actor=(await projectIdentity(request))!;await db.batch([db.update(entries).set({updatedAt:now,updatedBy:actor.name,changeReason:reason||'حذف العملية من حساب الإدارة'}).where(and(eq(entries.id,id),eq(entries.version,old.version))),db.delete(entries).where(and(eq(entries.id,id),eq(entries.version,old.version))),stampEntryActor(db,id,now,actor)]);
- const [remaining]=await db.select({id:entries.id}).from(entries).where(eq(entries.id,id));if(remaining)return conflict();
+ const [remaining]=await db.select({id:entries.id}).from(entries).where(eq(entries.id,id));if(remaining)return conflict();await sendProjectNotifications(id);
 
  return Response.json({ok:true},{headers:noStore});
  }catch{return Response.json({error:'تعذر حذف العملية.'},{status:500})}
