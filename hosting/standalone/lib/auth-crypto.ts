@@ -1,5 +1,7 @@
 const encoder=new TextEncoder();
 export const cookieName='bunyan_project_session';
+export const sessionLifetimeSeconds=20*24*60*60;
+export const sessionLifetimeMs=sessionLifetimeSeconds*1000;
 export const randomToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
 export const digest=async (v:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(v))),b=>b.toString(16).padStart(2,'0')).join('');
 export const passwordIterations=600000;
@@ -13,5 +15,5 @@ export async function verifyPassword(password:string,salt:string,stored:string){
  return equalHash(await derive(password,salt,iterations),parts[2]);
 }
 export function sessionCookie(request:Request){return request.headers.get('cookie')?.split(';').map(v=>v.trim()).find(v=>v.startsWith(cookieName+'='))?.slice(cookieName.length+1)||''}
-export function cookieValue(token:string,request:Request,clear=false){return `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${clear?0:43200}${new URL(request.url).protocol==='https:'?'; Secure':''}`}
+export function cookieValue(token:string,request:Request,clear=false){return `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${clear?0:sessionLifetimeSeconds}${new URL(request.url).protocol==='https:'?'; Secure':''}`}
 export function equalHash(a:string,b:string){if(a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0}

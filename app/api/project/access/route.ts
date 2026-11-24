@@ -5,7 +5,7 @@ import {getDb} from '../../../../db';
 import {auditEvents,projectSessions,namedAdminPassword,projectUsers,adminCredentialRevision,accountCredentials,legacyOwnerAccess} from '../../../../db/schema';
 import {eq,and,lt,notExists} from 'drizzle-orm';
 import {z} from 'zod';
-import {sessionCookie,digest,randomToken,hashPassword,verifyPassword,passwordNeedsUpgrade,cookieValue} from '../../../../lib/auth-crypto';
+import {sessionCookie,digest,randomToken,hashPassword,verifyPassword,passwordNeedsUpgrade,cookieValue,sessionLifetimeMs} from '../../../../lib/auth-crypto';
 import {reserveLogin,finishLogin,cleanLoginBuckets} from '../../../../lib/login-limiter';
 import {administratorName} from '../../../../lib/admin-name';
 const json=(body:unknown,status=200,cookie?:string)=>Response.json(body,{status,headers:{'Cache-Control':'no-store',...(status===429?{'Retry-After':'60'}:{}),...(cookie?{'Set-Cookie':cookie}:{})}});
@@ -14,7 +14,7 @@ const limited=()=>json({error:'محاولات كثيرة من هذا الاتص�
 async function recordAccess(request:Request,action:string,actorName:string,userId:string){await getDb().insert(auditEvents).values({id:crypto.randomUUID(),entryId:'access:'+userId,action,actorId:userId,metadataJson:JSON.stringify(accessMetadata(request,action==='logout'?'خروج من الحساب':'كلمة مرور الحساب')),occurredAt:new Date().toISOString(),actorName,reason:'',beforeJson:null,afterJson:null})}
 async function issueSession(request:Request,role:string,userId:string|null,name:string,key:string){
  const db=getDb(),token=randomToken();await db.delete(projectSessions).where(lt(projectSessions.expires,Date.now()));
- await db.insert(projectSessions).values({tokenHash:await digest(token),expires:Date.now()+43200000,role,userId});
+ await db.insert(projectSessions).values({tokenHash:await digest(token),expires:Date.now()+sessionLifetimeMs,role,userId});
  await finishLogin(key);await cleanLoginBuckets();await recordAccess(request,'login',name,userId|| (role==='admin_user'?'project-admin':'legacy-owner'));
  return json({ok:true,role:role==='admin_user'?'admin':role==='viewer'?'viewer':'user'},200,cookieValue(token,request));
 }
