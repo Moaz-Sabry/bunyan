@@ -1,0 +1,3 @@
+CREATE TABLE notification_states(id text PRIMARY KEY,user_id text NOT NULL,notification_id text NOT NULL,read_version integer NOT NULL DEFAULT 0,dismissed_version integer NOT NULL DEFAULT 0);
+--> statement-breakpoint
+CREATE UNIQUE INDEX notification_states_user_notice ON notification_states(user_id,notification_id);

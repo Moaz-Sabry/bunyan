@@ -85,7 +85,7 @@ export async function DELETE(request:Request){
 
  // Retain the original entry snapshot in the database audit trigger. No trash copy.
  const now=new Date().toISOString();await db.batch([db.update(entries).set({updatedAt:now,updatedBy:(await projectIdentity(request))!.name,changeReason:reason||'حذف العملية من حساب الإدارة'}).where(and(eq(entries.id,id),eq(entries.version,old.version))),db.delete(entries).where(and(eq(entries.id,id),eq(entries.version,old.version)))]);
- const [remaining]=await db.select({id:entries.id}).from(entries).where(eq(entries.id,id));if(remaining)return conflict();await sendProjectNotifications(id);
+ const [remaining]=await db.select({id:entries.id}).from(entries).where(eq(entries.id,id));if(remaining)return conflict();
 
  return Response.json({ok:true},{headers:noStore});
  }catch{return Response.json({error:'تعذر حذف العملية.'},{status:500})}

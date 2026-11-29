@@ -1,7 +1,7 @@
 import webpush from 'web-push';
 import {getDb} from '../db';
-import {projectNotifications,pushSubscriptions,pushDeliveries,entries} from '../db/schema';
-import {eq,and,sql,desc,inArray,getTableColumns} from 'drizzle-orm';
+import {projectNotifications,pushSubscriptions,pushDeliveries,entries,notificationStates} from '../db/schema';
+import {eq,and,sql,desc,inArray,getTableColumns,or} from 'drizzle-orm';
 import {digest} from './auth-crypto';
 import {formatMoney,isCashExpense} from './accounts';
 const appOrigin='https://bunyan-pi-gilt.vercel.app';
@@ -39,6 +39,9 @@ async function deliver(item:typeof projectNotifications.$inferSelect,subscriptio
   // the latest entry details. The stable tag also replaces visible OS cards.
   const [current]=await db.select({...getTableColumns(projectNotifications),method:entries.method}).from(projectNotifications).leftJoin(entries,eq(projectNotifications.entryId,entries.id)).where(eq(projectNotifications.id,item.id));
   if(!current||current.version!==item.version){await db.update(pushDeliveries).set({claimedUntil:0}).where(and(eq(pushDeliveries.id,id),eq(pushDeliveries.version,item.version)));return}
+  const [state]=await db.select().from(notificationStates).where(and(eq(notificationStates.userId,subscription.userId),eq(notificationStates.notificationId,current.id)));
+  const consumed=current.type==='low_balance'?Math.max(state?.readVersion||0,state?.dismissedVersion||0)>=current.version:Math.max(state?.readVersion||0,state?.dismissedVersion||0)>0;
+  if(consumed&&!current.deleted){await db.update(pushDeliveries).set({deliveredVersion:item.version,claimedUntil:0}).where(and(eq(pushDeliveries.id,id),eq(pushDeliveries.version,item.version)));return}
   const view=notificationView(current),path=role==='admin_user'?'/':'/client';
   const url=path+'?notification='+encodeURIComponent(current.entryId||'cash-low');
   await webpush.sendNotification({endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},JSON.stringify({...view,tag:'bunyan-'+current.id,url,renotify:false}),{vapidDetails:{subject:appOrigin,publicKey:process.env.VAPID_PUBLIC_KEY!,privateKey:process.env.VAPID_PRIVATE_KEY!},TTL:86400,urgency:'normal',topic:(await digest(current.id)).slice(0,32),timeout:5000});
@@ -52,7 +55,7 @@ async function deliver(item:typeof projectNotifications.$inferSelect,subscriptio
 export async function sendProjectNotifications(entryId?:string,onlySubscriptionId?:string){
  if(!pushConfigured())return;
  try{
-  const db=getDb();const items=await db.select().from(projectNotifications).where(entryId==='cash-low'?eq(projectNotifications.id,'cash-low'):entryId?inArray(projectNotifications.id,['entry:'+entryId,'cash-low']):undefined).orderBy(desc(projectNotifications.updatedAt)).limit(100);
+  const db=getDb();const items=await db.select().from(projectNotifications).where(and(entryId==='cash-low'?eq(projectNotifications.id,'cash-low'):entryId?inArray(projectNotifications.id,['entry:'+entryId,'cash-low']):undefined,or(eq(projectNotifications.type,'low_balance'),and(eq(projectNotifications.version,1),eq(projectNotifications.deleted,false))))).orderBy(desc(projectNotifications.updatedAt)).limit(100);
   const subscriptions=await db.select().from(pushSubscriptions).where(onlySubscriptionId?eq(pushSubscriptions.id,onlySubscriptionId):undefined).limit(100);
   await Promise.allSettled(subscriptions.map(async subscription=>{
    if(!validPushEndpoint(subscription.endpoint))return;
