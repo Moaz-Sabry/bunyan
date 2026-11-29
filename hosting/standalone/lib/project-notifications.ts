@@ -9,8 +9,9 @@ export function pushConfigured(){return !!process.env.VAPID_PUBLIC_KEY&&!!proces
 export function validPushEndpoint(value:string){try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&(url.hostname==='fcm.googleapis.com'||url.hostname==='web.push.apple.com'||url.hostname==='updates.push.services.mozilla.com'||url.hostname.endsWith('.push.services.mozilla.com')||url.hostname.endsWith('.notify.windows.com')||url.hostname.endsWith('.push.microsoft.com'))}catch{return false}}
 export function notificationView(item:typeof projectNotifications.$inferSelect){
  const title=item.type==='low_balance'?'تنبيه انخفاض رصيد الخزنة':item.type==='income'?'دفعة واردة':'مصروف';
- const body=item.type==='low_balance'?`رصيد الخزنة ${formatMoney(item.amount)} ج.م، أقل من ٥٠٠٠ جنيه.`:`${item.description} — ${formatMoney(item.amount)} ج.م${item.party?' — '+item.party:''}`;
- return {id:item.id,entryId:item.entryId,type:item.type,title,body,amount:item.amount,date:item.date,description:item.description,party:item.party,version:item.version,deleted:item.deleted,updatedAt:item.updatedAt};
+ const remaining=item.balanceAfter!==null&&Number.isSafeInteger(item.balanceAfter)?item.balanceAfter:null;
+ const body=item.type==='low_balance'?`رصيد الخزنة ${formatMoney(item.amount)} ج.م، أقل من ٥٠٠٠ جنيه.`:item.type==='expense'?`المصروف: ${formatMoney(item.amount)} ج.م${remaining!==null?`\nالرصيد المتبقي: ${formatMoney(remaining)} ج.م`:''}`:`${item.description} — ${formatMoney(item.amount)} ج.م${item.party?' — '+item.party:''}`;
+ return {id:item.id,entryId:item.entryId,type:item.type,title,body,amount:item.amount,balanceAfter:remaining,date:item.date,description:item.description,party:item.party,version:item.version,deleted:item.deleted,updatedAt:item.updatedAt};
 }
 export async function activePushSubscription(subscription:typeof pushSubscriptions.$inferSelect){
  // Re-use normal identity validation; revoked/expired sessions and disabled accounts

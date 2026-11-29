@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useSyncExternalStore} from 'react';
-export type ProjectNotification={id:string,entryId:string|null,type:'income'|'expense'|'low_balance',title:string,body:string,amount:number,date:string,description:string,party:string,version:number,updatedAt:string,deleted:boolean};
+export type ProjectNotification={id:string,entryId:string|null,type:'income'|'expense'|'low_balance',title:string,body:string,amount:number,balanceAfter:number|null,date:string,description:string,party:string,version:number,updatedAt:string,deleted:boolean};
 type Snapshot={items:ProjectNotification[],publicKey:string,available:boolean,loaded:boolean,error:string,seenAt:string};
 const empty:Snapshot={items:[],publicKey:'',available:false,loaded:false,error:'',seenAt:''};
 type Feed={value:Snapshot,listeners:Set<()=>void>,pending:Promise<void>|null,timer:ReturnType<typeof setInterval>|null,stop:(()=>void)|null};
