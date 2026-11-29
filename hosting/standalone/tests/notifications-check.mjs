@@ -87,6 +87,16 @@ try{
  await request('subscription','POST',{subscription:device('revocation')},{session:owner});const beforeLogout=messages.length;await request('access','POST',{action:'lock'},{session:owner});await request('entries','POST',{...payment,description:'بعد تسجيل خروج المالك',amount:100000});check('Logged-out owner device stops private pushes',messages.length,beforeLogout);
  const cashBefore=Number((await ledger("SELECT amount FROM bunyan.project_notifications WHERE id='cash-low'")).rows[0].amount);
  r=await request('entries','POST',{...expense,description:'مصروف من خارج الخزنة',party:'جهة خارجية',amount:50000,method:'مدفوع خارج رصيد المشروع',paymentAllocations:[]});check('Outside-cash expense saves',r.status,200);const outside=await r.json();const outsideBell=(await (await request('notifications')).json()).items.find(x=>x.entryId===outside.id);check('Outside-cash snapshot does not subtract expense',outsideBell.balanceAfter,cashBefore);check('All snapshots finalized atomically',Number((await ledger('SELECT count(*) n FROM bunyan.project_notifications WHERE balance_pending')).rows[0].n),0);
+ const beforeBellClose=(await (await request('notifications')).json()).items,loadedIds=beforeBellClose.slice(0,2).map(item=>item.id);
+ check('Bell-close batch has a bounded loaded snapshot',loadedIds.length,2);
+ check('Closing bell dismisses its loaded IDs',(await request('notifications','PATCH',{action:'dismiss-many',ids:loadedIds})).status,200);
+ const afterBellClose=(await (await request('notifications')).json()).items;
+ check('Loaded notices disappear after bell close',afterBellClose.some(item=>loadedIds.includes(item.id)),false);
+ check('Unloaded or concurrent notices are preserved',beforeBellClose.slice(2).every(item=>afterBellClose.some(other=>other.id===item.id)),true);
+ check('Empty close batch is rejected',(await request('notifications','PATCH',{action:'dismiss-many',ids:[]})).status,400);
+ check('Oversized close batch is rejected',(await request('notifications','PATCH',{action:'dismiss-many',ids:Array(51).fill(loadedIds[0])})).status,400);
+ check('Single and batch IDs cannot be mixed',(await request('notifications','PATCH',{action:'dismiss-many',id:loadedIds[0],ids:loadedIds})).status,400);
+ check('Other actions cannot receive batch IDs',(await request('notifications','PATCH',{action:'read-all',ids:loadedIds})).status,400);
  const fixture={id:'expense-view',entryId:'expense-view',type:'expense',amount:12345,date:'2026-11-25',description:'اختبار',party:'جهة',version:1,deleted:false,updatedAt:'2026-11-25T00:00:00.000Z',balancePending:false};
  check('Zero balance is included',notificationView({...fixture,balanceAfter:0}).body.includes('الرصيد الحالي: 0 جنيه.'),true);
  check('Negative balance is included',notificationView({...fixture,balanceAfter:-2500}).body.includes('الرصيد الحالي: -25 جنيه.'),true);

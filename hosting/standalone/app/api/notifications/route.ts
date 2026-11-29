@@ -3,7 +3,7 @@ import {projectNotifications,pushSubscriptions,entries,notificationStates} from 
 import {projectIdentity} from '../../../lib/project-role';
 import {notificationView,pushConfigured} from '../../../lib/project-notifications';
 import {digest} from '../../../lib/auth-crypto';
-import {eq,desc,getTableColumns,and,sql} from 'drizzle-orm';
+import {eq,desc,getTableColumns,and,sql,inArray} from 'drizzle-orm';
 import {z} from 'zod';
 const headers={'Cache-Control':'no-store'};
 export async function GET(request:Request){try{
@@ -18,8 +18,8 @@ export async function GET(request:Request){try{
 export async function PATCH(request:Request){
  if(request.headers.get('origin')!==new URL(request.url).origin)return Response.json({error:'الطلب غير مسموح.'},{status:403,headers});
  try{const identity=await projectIdentity(request);if(!identity)return Response.json({error:'سجّل الدخول أولًا.'},{status:401,headers});
- const parsed=z.object({action:z.enum(['read','read-all','dismiss','dismiss-all','restore','restore-all']),id:z.string().min(1).max(150).optional()}).strict().refine(v=>v.action.endsWith('-all')?!v.id:!!v.id).safeParse(await request.json());if(!parsed.success)return Response.json({error:'راجع التنبيه المطلوب.'},{status:400,headers});
- const {action,id}=parsed.data,db=getDb(),rows=await db.select({id:projectNotifications.id,version:projectNotifications.version}).from(projectNotifications).where(and(eq(projectNotifications.deleted,false),id?eq(projectNotifications.id,id):undefined));
+ const parsed=z.object({action:z.enum(['read','read-all','dismiss','dismiss-all','dismiss-many','restore','restore-all']),id:z.string().min(1).max(150).optional(),ids:z.array(z.string().min(1).max(150)).min(1).max(50).optional()}).strict().refine(v=>v.action==='dismiss-many'?!!v.ids&&!v.id:v.action.endsWith('-all')?!v.id&&!v.ids:!!v.id&&!v.ids).safeParse(await request.json());if(!parsed.success)return Response.json({error:'راجع التنبيه المطلوب.'},{status:400,headers});
+ const {action,id,ids}=parsed.data,db=getDb(),rows=await db.select({id:projectNotifications.id,version:projectNotifications.version}).from(projectNotifications).where(and(eq(projectNotifications.deleted,false),id?eq(projectNotifications.id,id):ids?inArray(projectNotifications.id,ids):undefined));
  if(id&&!rows.length)return Response.json({error:'التنبيه غير موجود.'},{status:404,headers});
  if(rows.length){const restoring=action.startsWith('restore'),dismissing=action.startsWith('dismiss');const values=await Promise.all(rows.map(async row=>({id:await digest(identity.id+'\n'+row.id),userId:identity.id,notificationId:row.id,readVersion:restoring?0:row.version,dismissedVersion:dismissing?row.version:0})));
  for(let i=0;i<values.length;i+=20)await db.insert(notificationStates).values(values.slice(i,i+20)).onConflictDoUpdate({target:notificationStates.id,set:restoring?{dismissedVersion:0}:dismissing?{readVersion:sql`excluded.read_version`,dismissedVersion:sql`excluded.dismissed_version`}:{readVersion:sql`excluded.read_version`}});
