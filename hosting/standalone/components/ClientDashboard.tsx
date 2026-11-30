@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import Pagination from './Pagination';
+import EntrySavedNotice from './EntrySavedNotice';
 import {usePagination} from '../lib/use-pagination';
 import {useNotificationNavigation} from '../lib/use-notification-navigation';
 import {useSectionState,useAppLayerBack} from '../lib/use-app-navigation';
@@ -44,7 +45,7 @@ const total=(rows:Entry[],type:string)=>rows.filter(e=>e.type===type).reduce((n,
 export default function ClientDashboard({onBack}:{onBack?:()=>void}){
  const role=useProjectRole(),identity=useProjectIdentity();
  const [profileOpen,setProfileOpen]=useState(false),[ownerMenu,setOwnerMenu]=useState(false),[overviewFilter,setOverviewFilter]=useState(false);
- const [entryForm,setEntryForm]=useState<Entry|null>(null),[savedNotice,setSavedNotice]=useState('');
+ const [entryForm,setEntryForm]=useState<Entry|null>(null),[savedEntry,setSavedEntry]=useState<Entry|null>(null);
  const [financialReport,setFinancialReport]=useState(false);
  const [itemKinds,setItemKinds]=useState<Record<string,string[]>>({});
  const [data,setData]=useState<Entry[]>([]),[items,setItems]=useState(defaultItems),[loading,setLoading]=useState(true),[ready,setReady]=useState(false),[error,setError]=useState('');
@@ -75,7 +76,7 @@ export default function ClientDashboard({onBack}:{onBack?:()=>void}){
   <aside className="reference-owner-sidebar"><BrandMark/>{nav()}<div className="reference-owner-project"><small>المشروع الحالي</small><b>برج العاصمة</b><Building2 size={22}/></div></aside><header className="client-header reference-client-header"><NotificationCenter balance={balance} ready={ready} onOpenEntry={openNotification} onOpenCash={()=>changeTab('activity')} onRefresh={()=>void load()}/><div className="mobile-brand"><BrandMark/><small>أعمال برج العاصمة</small></div><button className="profile-trigger" onClick={()=>setProfileOpen(true)} aria-label="فتح الملف الشخصي"><span>{identity.name.slice(0,1)}</span><b className="desktop-profile-name">{identity.name}</b></button><label className="reference-header-search"><Search size={19}/><input aria-label="بحث في العمليات والتقارير" placeholder="بحث في العمليات والتقارير…" value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')setTab('activity')}}/></label></header>
   <main className={'client-main '+(tab==='home'?'reference-home':'')}>
    {tab==='home'?<WorkspaceIntro name={identity.name}/>:<div className="client-welcome"><div><p className="welcome-greeting">مرحبًا، {identity.name}</p><h1>{title}</h1><p className="owner-section-caption">{tab==='payments'?'الفلوس المحوّلة لأعمال البرج وبيان صرف كل دفعة':tab==='expenses'?'كل مبلغ اتصرف، والبند والجهة الخاصين به':tab==='items'?'إجمالي كل بند، والمصنعيات والمشتريات وتفاصيلها':'راجع جميع الحركات أو ابحث وصدّر تقريرًا'}</p></div><button className="client-refresh" onClick={()=>load()} disabled={loading} aria-label="تحديث الحسابات"><RefreshCw size={17} className={loading?'spin':''}/><span>تحديث</span></button></div>}
-   {identity.canAdd&&['home','activity','payments','expenses'].includes(tab)&&<div className="client-entry-shortcuts audit-entry-shortcuts"><button className="primary" onClick={()=>setEntryForm(newEntry('expense',categoryFor(items[0],kindsFor(items[0],itemKinds)[0])))}><ArrowUpRight size={18}/>إضافة مصروف</button></div>}{savedNotice&&<p role="status" className="success-note">{savedNotice}</p>}
+   {identity.canAdd&&['home','activity','payments','expenses'].includes(tab)&&<div className="client-entry-shortcuts audit-entry-shortcuts"><button className="primary" onClick={()=>setEntryForm(newEntry('expense',categoryFor(items[0],kindsFor(items[0],itemKinds)[0])))}><ArrowUpRight size={18}/>إضافة مصروف</button></div>}{savedEntry&&<EntrySavedNotice entry={savedEntry} data={error?[]:data} onClose={()=>setSavedEntry(null)}/>}
    {error&&<div className="error" role="alert">{error}<button onClick={()=>load()}>إعادة المحاولة</button></div>}
    {role==='admin'&&<button className="secondary" onClick={()=>changeTab('audit')}>سجل النشاط والدخول · خاص بالإدارة</button>}
 
@@ -102,7 +103,7 @@ export default function ClientDashboard({onBack}:{onBack?:()=>void}){
   {financialReport&&<FinancialStatement rows={filtered} data={data} from={from} to={to} initialMode={tab==='payments'?'income':tab==='expenses'||tab==='items'?'expense':'all'} titleOverride={tab==='items'?'تقرير بنود الأعمال':undefined} onClose={()=>{setFinancialReport(false);}}/>}
   {detail&&<EntryDetails entry={detail} data={data} onClose={()=>setDetailId('')} onEdit={identity.canEdit&&detail.type==='expense'?entry=>{setDetailId('');setEntryForm(entry)}:undefined}/>}
   {statement&&<PaymentStatement payment={statement} data={data} workItems={items} readOnly onClose={()=>setStatementId('')} onExpense={()=>{}}/>}
-  {entryForm&&<EntryForm expenseOnly key={entryForm.id||'new'} initial={entryForm} data={data} workItems={items} onClose={()=>setEntryForm(null)} onOpenExisting={entry=>{setEntryForm(null);setDetailId(entry.id)}} onSaved={async()=>{setSavedNotice(identity.role==='admin'?'تم حفظ العملية ومراجعتها':'تم حفظ العملية — تحت المراجعة');await load(true)}}/>}
+  {entryForm&&<EntryForm expenseOnly key={entryForm.id||'new'} initial={entryForm} data={data} workItems={items} onClose={()=>setEntryForm(null)} onOpenExisting={entry=>{setEntryForm(null);setDetailId(entry.id)}} onSaved={async saved=>{await load(true);setSavedEntry(saved)}}/>}
   <div className="print-credit"><BrandMark/><Credit/></div>
  </div>
 }
