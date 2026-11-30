@@ -19,9 +19,9 @@ export async function GET(request:Request){try{
  const denied=await requireUnlocked(request);if(denied)return denied;
  const url=new URL(request.url),size=Number(url.searchParams.get('limit')||200),cursor=url.searchParams.get('cursor')||'';
  if(!Number.isInteger(size)||size<1||size>500||cursor.length>100)return Response.json({error:'راجع إعدادات الصفحة.'},{status:400,headers:noStore});
- const db=getDb();const [before,rows,after]=await db.batch([db.select().from(ledgerState).where(eq(ledgerState.id,1)),db.select().from(entries).where(and(isNull(entries.deletedAt),...(cursor?[gt(entries.id,cursor)]:[]))).orderBy(asc(entries.id)).limit(size+1),db.select().from(ledgerState).where(eq(ledgerState.id,1))]);
+ const db=getDb();if(!cursor&&request.headers.get('if-none-match')){const [current]=await db.select().from(ledgerState).where(eq(ledgerState.id,1));const tag=JSON.stringify('entries:'+size+':'+current.revision);if(request.headers.get('if-none-match')===tag)return new Response(null,{status:304,headers:{...noStore,ETag:tag,'X-Ledger-Version':String(current.revision)}})}const [before,rows,after]=await db.batch([db.select().from(ledgerState).where(eq(ledgerState.id,1)),db.select().from(entries).where(and(isNull(entries.deletedAt),...(cursor?[gt(entries.id,cursor)]:[]))).orderBy(asc(entries.id)).limit(size+1),db.select().from(ledgerState).where(eq(ledgerState.id,1))]);
  if(before[0].revision!==after[0].revision)return Response.json({error:'الحسابات اتغيرت أثناء التحميل. أعد المحاولة.'},{status:409,headers:noStore});
- const page=rows.slice(0,size);return Response.json(page.map(e=>visibleEntry({...e,attachments:[]})),{headers:{...noStore,'X-Ledger-Version':String(after[0].revision),...(rows.length>size?{'X-Next-Cursor':page[page.length-1].id}:{})}});
+ const page=rows.slice(0,size);return Response.json(page.map(e=>visibleEntry({...e,attachments:[]})),{headers:{...noStore,ETag:JSON.stringify('entries:'+size+':'+after[0].revision),'X-Ledger-Version':String(after[0].revision),...(rows.length>size?{'X-Next-Cursor':page[page.length-1].id}:{})}});
  }catch{return Response.json({error:'تعذر تحميل الحسابات. حاول مرة أخرى.'},{status:500,headers:noStore})}}
 async function duplicateCandidates(entry:typeof input._type){
  if(entry.type!=='expense')return [];

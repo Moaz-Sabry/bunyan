@@ -34,3 +34,9 @@ The live application is https://bunyan-pi-gilt.vercel.app.
 - Latest notification behavior: push only for newly added receipts/expenses, never edits or deletions. Compact bell defaults to five cards with Show More; per-account read/dismiss one/all is stored in notification_states, with restore access for hidden items. Opening bell does not automatically mark everything read. Short device settings copy, enabled status, and no long explanatory paragraph.
 
 - Latest notification correction: opening then closing the bell itself clears the notifications loaded in that inbox, without opening any entry details. Closing by X, outside click, Escape or Back behaves consistently. Dismiss only the loaded IDs so a concurrent new notification is preserved. Do not display the hidden-notifications/archive section or restore controls.
+
+- Bell bulk toolbar shows only «قرأت الكل»; remove the manual hide-all control while retaining automatic dismissal when closing the bell.
+
+- Latest workspace correction: work-item cards use the available width and a shorter layout; the edit trigger is a labelled pencil only in the title corner, and the statement is a distinct full-width button. Work-item details paginate by 10; cash/receipt/expense/report lists paginate by 15 with numeric navigation on both roles. Full-data totals, PDF and exports must not be limited to the visible page. Remove section-to-home X controls from both roles, retaining modal/report close controls.
+
+- Ledger loading keeps a complete in-memory snapshot for financial calculations and sends an authenticated ETag check on refresh. Never compute balances or exports from a paginated display slice. Cache is in memory only and must never bypass authentication or persist ledger data in browser storage.

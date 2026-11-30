@@ -9,7 +9,7 @@ self.addEventListener('push',event=>event.waitUntil((async()=>{
  try{const response=await fetch('/api/notifications?id='+encodeURIComponent(payload.id),{credentials:'include',cache:'no-store'});if(response.status===401||response.status===403)return;if(response.ok){const data=await response.json();if(!data.items?.length)return;current={...payload,...data.items[0]}}}catch{}
  const tag='bunyan-'+current.id,existing=await self.registration.getNotifications({tag});
  if(current.deleted||current.read||current.dismissed){existing.forEach(notification=>notification.close())}else{
-  const newer=existing.find(notification=>Number(notification.data?.version)>Number(current.version));if(!newer)await self.registration.showNotification(current.title,{body:current.body,icon:'/icons/icon-192-v4.png',badge:'/icons/icon-192-v4.png',tag,renotify:false,data:{id:current.id,entryId:current.entryId||'cash-low',version:current.version,url:safeNotificationUrl(payload.url)}});
+  const newer=existing.find(notification=>Number(notification.data?.version)>Number(current.version));if(!newer)await self.registration.showNotification(current.title,{body:current.body,dir:'rtl',lang:'ar-EG',icon:'/icons/icon-192-v4.png',badge:'/icons/icon-192-v4.png',tag,renotify:false,data:{id:current.id,entryId:current.entryId||'cash-low',version:current.version,url:safeNotificationUrl(payload.url)}});
  }
  const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});clients.forEach(client=>client.postMessage({type:'bunyan-notification-updated'}));
 })()));
