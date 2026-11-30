@@ -42,7 +42,7 @@ export default function EntryForm({initial,data,workItems,onClose,onSaved,onOpen
    const body={...effectiveForm,...(isNonCashExpense(form)?{paymentId:null,paymentAllocations:[]}:{}),amount:total,time:form.id?form.time||null:null,description:form.description.trim()||'دفعة من '+form.party,allowDuplicate:override,duplicateIds:override?duplicates.map(e=>e.id):[]};
    const r=await fetch('/api/entries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
    const v=await r.json() as Entry & {code?:string,duplicates?:Entry[],error?:string};if(v.code==='SIMILAR_EXPENSE'){setDuplicates(v.duplicates||[]);return}if(!r.ok)throw Error(v.error||'تعذر الحفظ');
-   await onSaved(v);onClose();
+   window.dispatchEvent(new Event('bunyan-ledger-saved'));await onSaved(v);onClose();
   }catch(e){setError(e instanceof Error?e.message:'تعذر حفظ العملية.')}finally{setBusy(false)}
  }
  const expense=['expense','due'].includes(form.type);

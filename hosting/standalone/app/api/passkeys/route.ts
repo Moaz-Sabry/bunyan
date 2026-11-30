@@ -25,7 +25,7 @@ export async function POST(request:Request){
  if(b.action==='register-options'){
   const account=await passkeyAccount(identity!.id);if(!account||!await confirmPasskeyPassword(account,b.password||''))return json({error:'كلمة المرور الحالية غير صحيحة.'},401);
   const existing=await db.select({id:passkeys.id}).from(passkeys).where(and(eq(passkeys.userId,account.id),eq(passkeys.credentialVersion,account.version)));if(existing.length>=10)return json({error:'وصلت للحد الأقصى. احذف طريقة دخول قديمة أولًا.'},400);
-  const options=await generateRegistrationOptions({rpName:'بُنيان',rpID,userID:await passkeyUserHandle(account.id),userName:account.username,userDisplayName:account.name,attestationType:'none',excludeCredentials:existing.map(x=>({id:x.id})),authenticatorSelection:{residentKey:'required',userVerification:'required',authenticatorAttachment:'platform'}});
+  const options=await generateRegistrationOptions({rpName:'بُنيان',rpID,userID:await passkeyUserHandle(account.id),userName:account.username,userDisplayName:account.name,attestationType:'none',preferredAuthenticatorType:'localDevice',excludeCredentials:existing.map(x=>({id:x.id})),authenticatorSelection:{residentKey:'required',userVerification:'required',authenticatorAttachment:'platform'}});
   return json({options},200,await saveChallenge(request,options.challenge,'register',account.id,account.version));
  }
  if(b.action==='register-verify'){
@@ -38,7 +38,7 @@ export async function POST(request:Request){
   await finishLogin(key);return json({ok:true});
  }
  if(b.action==='login-options'){
-  const options=await generateAuthenticationOptions({rpID,userVerification:'required'});return json({options},200,await saveChallenge(request,options.challenge,'login'));
+  const options=await generateAuthenticationOptions({rpID,userVerification:'required'});return json({options:{...options,hints:['client-device']}},200,await saveChallenge(request,options.challenge,'login'));
  }
  const saved=await consumeChallenge(request,'login'),response=b.response as unknown as AuthenticationResponseJSON|undefined;if(!saved||!response||typeof response.id!=='string')return json({error:'انتهى طلب الدخول. حاول مرة أخرى.'},400);
  const [credential]=await db.select().from(passkeys).where(eq(passkeys.id,response.id));if(!credential)return json({error:'طريقة الدخول غير مسجلة. استخدم كلمة المرور وفعّل البصمة من ملفك الشخصي.'},401);

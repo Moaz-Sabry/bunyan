@@ -36,6 +36,9 @@ try{
   const state=setup(userId,notices());let tree=render(state);
   button(tree,'تنبيهات المشروع').props.onClick();tree=render(state);
   assert.equal(state.actions.length,0,'Opening the bell alone does not discard notices');assertions++;
+  assert.equal(all(tree,node=>node.props?.className==='notification-row-actions').length,0,'No individual read or hide buttons');assertions++;
+  const mark=all(tree,node=>node.props?.className==='text-button notification-mark-all');assert.equal(mark.length,1,'Exactly one read-all action in the header');assertions++;
+  assert.equal(all(mark[0],node=>node==='تمييز الكل كمقروء').length,1);assertions++;
   assert.equal(all(tree,node=>typeof node==='string'&&/الإشعارات المخفية|استعادة الكل/.test(node)).length,0,'No hidden-notifications section');assertions++;
   if(exit==='X')button(tree,'إغلاق التنبيهات').props.onClick();
   if(exit==='Escape')listeners.get('keydown')({key:'Escape'});
@@ -47,6 +50,7 @@ try{
   button(tree,'تنبيهات المشروع').props.onClick();tree=render(state);
   assert.equal(all(tree,node=>node==='لا توجد إشعارات').length,1,'Reopening shows an empty inbox');assertions++;
  }
+ const manual=setup('owner-test',notices());let manualTree=render(manual);button(manualTree,'تنبيهات المشروع').props.onClick();manualTree=render(manual);all(manualTree,node=>node.props?.className==='text-button notification-mark-all')[0].props.onClick();await Promise.resolve();assert.equal(manual.actions[0].action,'read-all','Header action marks all read');assertions++;
  const state=setup('owner-test',notices());state.feed.error='تعذر التحميل';let tree=render(state);button(tree,'تنبيهات المشروع').props.onClick();tree=render(state);button(tree,'إغلاق التنبيهات').props.onClick();assert.equal(state.actions.length,0,'Failed loading cannot discard unseen notifications');assertions++;
  console.log('PASS: '+assertions+' bell-open/close controls and notification visibility checks.');
 }finally{delete globalThis.__bellUI;if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument}

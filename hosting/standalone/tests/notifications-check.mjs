@@ -9,8 +9,8 @@ const check=(name,actual,expected)=>{assert.deepEqual(actual,expected,name);chec
 async function execute(client,q){return client.query(q.text,q.params,{rowMode:q.options?.arrayMode?'array':'object'})}
 class LazyQuery{constructor(text,params,options){Object.assign(this,{text,params,options})}then(resolve,reject){return execute(pg,this).then(resolve,reject)}}
 globalThis.__notificationTestNeon=Object.assign(()=>{},{query:(text,params=[],options)=>new LazyQuery(text,params,options),transaction:items=>pg.transaction(async tx=>{const results=[];for(const item of items)results.push(await execute(tx,item));return results})});
-let transportError=null;
-globalThis.__notificationTestPush={sendNotification:async(subscription,payload,options)=>{if(transportError)throw transportError;messages.push({subscription,payload:JSON.parse(payload),options});return {statusCode:201}}};
+let transportError=null,transientFailures=0,transportAttempts=0;
+globalThis.__notificationTestPush={sendNotification:async(subscription,payload,options)=>{transportAttempts++;if(transientFailures>0){transientFailures--;throw {statusCode:503}}if(transportError)throw transportError;messages.push({subscription,payload:JSON.parse(payload),options});return {statusCode:201}}};
 registerHooks({resolve(specifier,context,next){if(specifier==='@neondatabase/serverless'&&context.parentURL?.endsWith('/db/index.ts'))return {url:'data:text/javascript,export const neon=()=>globalThis.__notificationTestNeon;',shortCircuit:true};if(specifier==='web-push')return {url:'data:text/javascript,export default globalThis.__notificationTestPush;',shortCircuit:true};try{return next(specifier,context)}catch(error){if(error.code==='ERR_UNSUPPORTED_DIR_IMPORT')return next(specifier+'/index.ts',context);if(error.code==='ERR_MODULE_NOT_FOUND'&&specifier.startsWith('.')&&!/\.[a-z]+$/i.test(specifier))return next(specifier+'.ts',context);throw error}}});
 const legacyHash=(password,salt)=>pbkdf2Sync(password,salt,100000,32,'sha256').toString('hex');
 Object.assign(process.env,{DATABASE_URL:'postgres://isolated-notification-test.invalid/test',VERCEL:'1',PROJECT_ADMIN_USERNAME:'audit-admin',PROJECT_ADMIN_DISPLAY_NAME:'مدير الاختبار',PROJECT_ADMIN_LOGIN_SALT:'admin-salt',PROJECT_ADMIN_LOGIN_HASH:legacyHash('Admin-Test-Only!','admin-salt'),PROJECT_VIEWER_USERNAME:'audit-owner',PROJECT_VIEWER_PASSWORD_SALT:'owner-salt',PROJECT_VIEWER_PASSWORD_HASH:legacyHash('Owner-Test-Only!','owner-salt'),VAPID_PUBLIC_KEY:'test-only-public',VAPID_PRIVATE_KEY:'test-only-private'});delete process.env.PROJECT_ADMIN_CREDENTIAL_REVISION;
@@ -102,5 +102,29 @@ try{
  check('Negative balance is included',notificationView({...fixture,balanceAfter:-2500}).body.includes('الرصيد الحالي: -25 جنيه.'),true);
  const concise=notificationView({...fixture,balanceAfter:100000,description:('بيان طويل جدًا ').repeat(30)}).body;check('Statement is truncated to a short line',Array.from(concise.split('\n')[1].replace('البيان: ','')).length<=36,true);check('Statement truncation is clear',concise.split('\n')[1].endsWith('…'),true);check('Embedded whitespace cannot add notification lines',notificationView({...fixture,balanceAfter:100000,description:'أسمنت\n\n   تشوين\tمواد'}).body.split('\n').length,4);check('Outside cash wording never claims a deduction',outsideBell.body.includes('خصم'),false);check('Outside cash wording confirms recording only',outsideBell.body.startsWith('تم تسجيل مصروف بقيمة 500 جنيه.'),true);
  check('Unknown historical balance omitted',notificationView({...fixture,balanceAfter:null}).body.includes('الرصيد الحالي'),false);
+ // Exercise both senders with the administrator and owner subscribed together.
+ const ownerAgain=sessionOf(await login('audit-owner','Owner-Test-Only!'));
+ await request('subscription','POST',{subscription:device('sender-admin')});
+ await request('subscription','POST',{subscription:device('sender-owner')},{session:ownerAgain});
+ const sharedReceipt=await (await request('entries','POST',{...payment,description:'اختبار الإرسال للطرفين',amount:5000000})).json();
+ const recipients=id=>messages.filter(m=>m.payload.entryId===id).map(m=>m.subscription.endpoint).sort();
+ const expectedRecipients=[device('sender-admin').endpoint,device('sender-owner').endpoint].sort();
+ check('Admin addition reaches admin and owner including its author',recipients(sharedReceipt.id),expectedRecipients);
+ const ownExpense=await (await request('entries','POST',{...expense,description:'مصروف أضافه المالك',party:'جهة اختبار الطرفين',amount:10000,paymentAllocations:[{paymentId:sharedReceipt.id,amount:10000}]},{session:ownerAgain})).json();
+ check('Owner addition reaches admin and owner including its author',recipients(ownExpense.id),expectedRecipients);
+ check('Transaction push uses high urgency for Android',messages.filter(m=>m.payload.entryId===ownExpense.id).every(m=>m.options.urgency==='high'),true);
+ check('Administrator opens its own interface',messages.find(m=>m.payload.entryId===ownExpense.id&&m.subscription.endpoint===device('sender-admin').endpoint).payload.url.startsWith('/?notification='),true);
+ check('Owner opens its own interface',messages.find(m=>m.payload.entryId===ownExpense.id&&m.subscription.endpoint===device('sender-owner').endpoint).payload.url.startsWith('/client?notification='),true);
+ const editedOwn={...ownExpense,description:'تصحيح مصروف المالك',allowDuplicate:true};const beforeOwnEdit=messages.length;
+ await request('entries','POST',editedOwn,{session:ownerAgain});check('Owner edit still sends no new push',messages.length,beforeOwnEdit);
+ transientFailures=1;const recovered=await (await request('entries','POST',{...payment,description:'استعادة الإرسال بعد عطل مؤقت',amount:100000})).json();
+ check('Transient transport failure retries automatically for both recipients',recipients(recovered.id),expectedRecipients);
+ check('A retry cannot create a duplicate per device',new Set(recipients(recovered.id)).size,2);
+ // The notification fan-out must not silently stop at one hundred devices.
+ const {digest}=await import('../lib/auth-crypto.ts');
+ const adminSubscription=(await ledger('SELECT * FROM bunyan.push_subscriptions WHERE id=$1',[await digest(device('sender-admin').endpoint)])).rows[0];
+ for(let i=0;i<101;i++){const d=device('many-'+i),id=await digest(d.endpoint);await ledger('INSERT INTO bunyan.push_subscriptions(id,user_id,session_hash,endpoint,p256dh,auth,created_at) VALUES($1,$2,$3,$4,$5,$6,$7)',[id,adminSubscription.user_id,adminSubscription.session_hash,d.endpoint,d.keys.p256dh,d.keys.auth,new Date().toISOString()])}
+ const allDevices=await (await request('entries','POST',{...payment,description:'إرسال لجميع الأجهزة المفعلة',amount:100000})).json();
+ check('Every activated recipient beyond one hundred receives the addition',recipients(allDevices.id).length,103);
  console.log('PASS: '+checks.length+' notification, Web Push, financial-commit and privacy checks.');
 }finally{await pg.close();delete globalThis.__notificationTestNeon;delete globalThis.__notificationTestPush}
