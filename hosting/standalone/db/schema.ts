@@ -68,11 +68,19 @@ export const accountCredentials=application.table('account_credentials',{subject
 export const ledgerState=application.table('ledger_state',{id:bigint('id',{mode:'number'}).primaryKey(),revision:bigint('revision',{mode:'number'}).notNull()});
 export const referenceCounter=application.table('reference_counter',{id:bigint('id',{mode:'number'}).primaryKey(),nextValue:bigint('next_value',{mode:'number'}).notNull()});
 
-export const passkeys=application.table('passkeys',{id:text('id').primaryKey(),userId:text('user_id').notNull(),publicKey:text('public_key').notNull(),counter:bigint('counter',{mode:'number'}).notNull(),credentialVersion:text('credential_version').notNull(),createdAt:text('created_at').notNull()});
+export const passkeys=application.table('passkeys',{id:text('id').primaryKey(),userId:text('user_id').notNull(),publicKey:text('public_key').notNull(),counter:bigint('counter',{mode:'number'}).notNull(),credentialVersion:text('credential_version').notNull(),createdAt:text('created_at').notNull(),deviceId:text('device_id')});
 export const passkeyChallenges=application.table('passkey_challenges',{id:text('id').primaryKey(),challenge:text('challenge').notNull(),purpose:text('purpose').notNull(),userId:text('user_id'),credentialVersion:text('credential_version'),expires:bigint('expires',{mode:'number'}).notNull()});
 
 export const projectNotifications=application.table('project_notifications',{id:text('id').primaryKey(),entryId:text('entry_id'),type:text('type').notNull(),amount:bigint('amount',{mode:'number'}).notNull(),date:text('date').notNull(),description:text('description').notNull(),party:text('party').notNull(),balanceAfter:bigint('balance_after',{mode:'number'}),balancePending:boolean('balance_pending').notNull().default(false),version:bigint('version',{mode:'number'}).notNull(),deleted:boolean('deleted').notNull().default(false),updatedAt:text('updated_at').notNull()});
-export const pushSubscriptions=application.table('push_subscriptions',{id:text('id').primaryKey(),userId:text('user_id').notNull(),sessionHash:text('session_hash').notNull(),endpoint:text('endpoint').notNull(),p256dh:text('p256dh').notNull(),auth:text('auth').notNull(),createdAt:text('created_at').notNull()});
+export const pushSubscriptions=application.table('push_subscriptions',{id:text('id').primaryKey(),userId:text('user_id').notNull(),sessionHash:text('session_hash').notNull(),endpoint:text('endpoint').notNull(),p256dh:text('p256dh').notNull(),auth:text('auth').notNull(),createdAt:text('created_at').notNull(),deviceId:text('device_id')});
 export const pushDeliveries=application.table('push_deliveries',{id:text('id').primaryKey(),notificationId:text('notification_id').notNull(),subscriptionId:text('subscription_id').notNull(),version:bigint('version',{mode:'number'}).notNull(),deliveredVersion:bigint('delivered_version',{mode:'number'}).notNull().default(0),claimedUntil:bigint('claimed_until',{mode:'number'}).notNull().default(0)});
 
 export const notificationStates=application.table('notification_states',{id:text('id').primaryKey(),userId:text('user_id').notNull(),notificationId:text('notification_id').notNull(),readVersion:bigint('read_version',{mode:'number'}).notNull().default(0),dismissedVersion:bigint('dismissed_version',{mode:'number'}).notNull().default(0)});
+
+
+export const accountDevices=application.table('account_devices',{
+ id:text('id').primaryKey(),userId:text('user_id').notNull(),name:text('name').notNull(),
+ device:text('device').notNull(),browser:text('browser').notNull(),os:text('os').notNull(),model:text('model').notNull(),
+ firstSeenAt:text('first_seen_at').notNull(),lastSeenAt:text('last_seen_at').notNull(),lastLoginAt:text('last_login_at'),lastLoginMethod:text('last_login_method'),lastPasskeyId:text('last_passkey_id'),
+ permission:text('permission').notNull().default('unknown'),permissionCheckedAt:text('permission_checked_at'),
+});

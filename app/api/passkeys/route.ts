@@ -1,3 +1,5 @@
+import {safeTrackAccountDevice,attachDeviceCookie} from '../../../lib/account-devices';
+import {accessMetadata} from '../../../lib/access-metadata';
 import {generateRegistrationOptions,verifyRegistrationResponse,generateAuthenticationOptions,verifyAuthenticationResponse,type RegistrationResponseJSON,type AuthenticationResponseJSON} from '@simplewebauthn/server';
 import {getDb} from '../../../db';
 import {passkeys,passkeyChallenges,projectSessions,auditEvents} from '../../../db/schema';
@@ -33,9 +35,10 @@ export async function POST(request:Request){
   if(!saved||!account||saved.userId!==account.id||saved.credentialVersion!==account.version||!b.response)return json({error:'انتهى طلب التفعيل. حاول مرة أخرى.'},400);
   const result=await verifyRegistrationResponse({response:b.response as unknown as RegistrationResponseJSON,expectedChallenge:saved.challenge,expectedOrigin:origin,expectedRPID:rpID,requireUserVerification:true});
   if(!result.verified||!result.registrationInfo)return json({error:'لم يكتمل التحقق من الجهاز.'},400);
-  const credential=result.registrationInfo.credential;
-  await db.insert(passkeys).values({id:credential.id,userId:account.id,publicKey:Buffer.from(credential.publicKey).toString('base64'),counter:credential.counter,credentialVersion:account.version,createdAt:new Date().toISOString()});
-  await finishLogin(key);return json({ok:true});
+  const credential=result.registrationInfo.credential,device=await safeTrackAccountDevice(request,identity!,{passkeyId:credential.id});
+  await db.insert(passkeys).values({id:credential.id,userId:account.id,publicKey:Buffer.from(credential.publicKey).toString('base64'),counter:credential.counter,credentialVersion:account.version,createdAt:new Date().toISOString(),deviceId:device?.id||null});
+  try{await db.insert(auditEvents).values({id:crypto.randomUUID(),entryId:'access:'+account.id,action:'passkey_register',actorId:account.id,actorName:account.name,metadataJson:JSON.stringify(accessMetadata(request,'تفعيل بصمة الجهاز')),occurredAt:new Date().toISOString(),reason:'تفعيل مفتاح دخول الجهاز'})}catch{console.warn('Bunyan passkey enrollment audit could not be recorded')}
+  await finishLogin(key);return attachDeviceCookie(json({ok:true}),device);
  }
  if(b.action==='login-options'){
   const options=await generateAuthenticationOptions({rpID,userVerification:'required'});return json({options:{...options,hints:['client-device']}},200,await saveChallenge(request,options.challenge,'login'));
@@ -48,8 +51,9 @@ export async function POST(request:Request){
  if(!result.verified)return json({error:'تعذر التحقق من الجهاز.'},401);
  const updated=await db.update(passkeys).set({counter:result.authenticationInfo.newCounter}).where(and(eq(passkeys.id,credential.id),eq(passkeys.counter,credential.counter),eq(passkeys.credentialVersion,account.version))).returning({id:passkeys.id});if(!updated.length)return json({error:'تغيّرت طريقة الدخول. حاول مرة أخرى.'},409);
  const token=randomToken();await db.insert(projectSessions).values({tokenHash:await digest(token),expires:Date.now()+sessionLifetimeMs,role:account.role,userId:account.userId});
- await db.insert(auditEvents).values({id:crypto.randomUUID(),entryId:'access:'+account.id,action:'login',actorId:account.id,actorName:account.name,occurredAt:new Date().toISOString(),reason:'دخول بمفتاح الجهاز'});
- await finishLogin(key);return json({ok:true,role:account.role==='admin_user'?'admin':'user'},200,cookieValue(token,request));
+ await db.insert(auditEvents).values({id:crypto.randomUUID(),entryId:'access:'+account.id,action:'login',actorId:account.id,actorName:account.name,metadataJson:JSON.stringify(accessMetadata(request,'بصمة الجهاز / مفتاح الدخول')),occurredAt:new Date().toISOString(),reason:'دخول بمفتاح الجهاز'});
+ await finishLogin(key);const responseResult=json({ok:true,role:account.role==='admin_user'?'admin':'user'},200,cookieValue(token,request));
+ return attachDeviceCookie(responseResult,await safeTrackAccountDevice(request,{id:account.id,name:account.name},{loginMethod:'passkey',passkeyId:credential.id}));
  }catch{return json({error:'لم تكتمل العملية. حاول مرة أخرى أو استخدم كلمة المرور.'},400)}
 }
 export async function DELETE(request:Request){if(request.headers.get('origin')!==new URL(request.url).origin)return json({error:'الطلب غير مسموح.'},403);try{const identity=await projectIdentity(request);if(!identity)return json({error:'سجّل الدخول أولًا.'},401);const b=z.object({id:z.string().min(1).max(2048)}).strict().safeParse(await request.json());if(!b.success)return json({error:'راجع طريقة الدخول.'},400);const removed=await getDb().delete(passkeys).where(and(eq(passkeys.id,b.data.id),eq(passkeys.userId,identity.id))).returning({id:passkeys.id});return json({ok:!!removed.length})}catch{return json({error:'تعذر إزالة طريقة الدخول.'},503)}}

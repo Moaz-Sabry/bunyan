@@ -1,3 +1,4 @@
+import {safeTrackAccountDevice,attachDeviceCookie} from '../../../../lib/account-devices';
 import {accessMetadata} from '../../../../lib/access-metadata';
 import {env} from '../../../../lib/runtime-env';
 import {projectSession,projectIdentity} from '../../../../lib/project-role';
@@ -16,9 +17,10 @@ async function issueSession(request:Request,role:string,userId:string|null,name:
  const db=getDb(),token=randomToken();await db.delete(projectSessions).where(lt(projectSessions.expires,Date.now()));
  await db.insert(projectSessions).values({tokenHash:await digest(token),expires:Date.now()+sessionLifetimeMs,role,userId});
  await finishLogin(key);await cleanLoginBuckets();await recordAccess(request,'login',name,userId|| (role==='admin_user'?'project-admin':'legacy-owner'));
- return json({ok:true,role:role==='admin_user'?'admin':role==='viewer'?'viewer':'user'},200,cookieValue(token,request));
+ const response=json({ok:true,role:role==='admin_user'?'admin':role==='viewer'?'viewer':'user'},200,cookieValue(token,request));
+ return attachDeviceCookie(response,await safeTrackAccountDevice(request,{id:userId||(role==='admin_user'?'project-admin':'legacy-owner'),name},{loginMethod:'password'}));
 }
-export async function GET(request:Request){try{const identity=await projectIdentity(request);return json({configured:true,unlocked:!!identity,role:identity?.role||null,identity,viewerAvailable:!!env.PROJECT_VIEWER_PASSWORD_HASH})}catch{return json({error:'تعذر الاتصال بالمشروع. أعد المحاولة.'},500)}}
+export async function GET(request:Request){try{const identity=await projectIdentity(request),response=json({configured:true,unlocked:!!identity,role:identity?.role||null,identity,viewerAvailable:!!env.PROJECT_VIEWER_PASSWORD_HASH});return identity?attachDeviceCookie(response,await safeTrackAccountDevice(request,identity)):response}catch{return json({error:'تعذر الاتصال بالمشروع. أعد المحاولة.'},500)}}
 export async function POST(request:Request){
  if(request.headers.get('origin')!==new URL(request.url).origin)return new Response(null,{status:403});
  try{
@@ -57,7 +59,7 @@ export async function POST(request:Request){
    if(!updated.length){const [current]=await db.select().from(projectUsers).where(eq(projectUsers.id,user.id));if(!current?.active||!await verifyPassword(password,current.salt,current.passwordHash))return invalid()}
   }
   const response=await issueSession(request,'user',user.id,user.name,key);
-  const body=await response.json();return json({...body,role:user.canAdd||user.canEdit?'editor':'viewer'},200,response.headers.get('set-cookie')||undefined);
+  const body=await response.json();return Response.json({...body,role:user.canAdd||user.canEdit?'editor':'viewer'},{status:200,headers:response.headers});
  }
  const adminLogin=b.action==='login'&&username===(env.PROJECT_ADMIN_USERNAME||'').trim().toLowerCase();
  if(adminLogin){

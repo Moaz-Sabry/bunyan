@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState,createContext,useContext} from 'react';
 import {RefreshCw} from 'lucide-react';
+import {useDevicePresence} from '../lib/use-device-presence';
 import BrandMark from './BrandMark';
 import Credit from './Credit';
 import ViewerLogin from './ViewerLogin';
@@ -13,6 +14,7 @@ const RefreshIdentityContext=createContext<()=>Promise<void>>(async()=>{});
 export const useRefreshProjectIdentity=()=>useContext(RefreshIdentityContext);
 export default function ProjectGate({children}:{children:React.ReactNode}){
  const [state,setState]=useState<{unlocked:boolean,role:ProjectRole|null,identity:ProjectIdentity|null}|null>(null),[error,setError]=useState('');
+ useDevicePresence(state?.unlocked?state.identity?.id||null:null);
  async function status(){setError('');try{const r=await fetch('/api/project/access');if(!r.ok)throw Error();setState(await r.json())}catch{setError('تعذر الاتصال بالمشروع. أعد المحاولة.')}}
  useEffect(()=>{void status();const update=()=>{if(document.visibilityState==='visible')void status()};const timer=setInterval(update,30000);window.addEventListener('focus',update);return()=>{clearInterval(timer);window.removeEventListener('focus',update)}},[]);
  if(state?.unlocked&&state.identity)return <ProjectRoleContext.Provider value={state.role||'viewer'}><IdentityContext.Provider value={state.identity}><RefreshIdentityContext.Provider value={status}>{children}</RefreshIdentityContext.Provider></IdentityContext.Provider></ProjectRoleContext.Provider>;

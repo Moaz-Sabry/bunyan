@@ -68,11 +68,19 @@ export const accountCredentials=sqliteTable('account_credentials',{subject:text(
 export const ledgerState=sqliteTable('ledger_state',{id:integer('id').primaryKey(),revision:integer('revision').notNull()});
 export const referenceCounter=sqliteTable('reference_counter',{id:integer('id').primaryKey(),nextValue:integer('next_value').notNull()});
 
-export const passkeys=sqliteTable('passkeys',{id:text('id').primaryKey(),userId:text('user_id').notNull(),publicKey:text('public_key').notNull(),counter:integer('counter').notNull(),credentialVersion:text('credential_version').notNull(),createdAt:text('created_at').notNull()});
+export const passkeys=sqliteTable('passkeys',{id:text('id').primaryKey(),userId:text('user_id').notNull(),publicKey:text('public_key').notNull(),counter:integer('counter').notNull(),credentialVersion:text('credential_version').notNull(),createdAt:text('created_at').notNull(),deviceId:text('device_id')});
 export const passkeyChallenges=sqliteTable('passkey_challenges',{id:text('id').primaryKey(),challenge:text('challenge').notNull(),purpose:text('purpose').notNull(),userId:text('user_id'),credentialVersion:text('credential_version'),expires:integer('expires').notNull()});
 
 export const projectNotifications=sqliteTable('project_notifications',{id:text('id').primaryKey(),entryId:text('entry_id'),type:text('type').notNull(),amount:integer('amount').notNull(),date:text('date').notNull(),description:text('description').notNull(),party:text('party').notNull(),balanceAfter:integer('balance_after'),balancePending:integer('balance_pending',{mode:'boolean'}).notNull().default(false),version:integer('version').notNull(),deleted:integer('deleted',{mode:'boolean'}).notNull().default(false),updatedAt:text('updated_at').notNull()});
-export const pushSubscriptions=sqliteTable('push_subscriptions',{id:text('id').primaryKey(),userId:text('user_id').notNull(),sessionHash:text('session_hash').notNull(),endpoint:text('endpoint').notNull(),p256dh:text('p256dh').notNull(),auth:text('auth').notNull(),createdAt:text('created_at').notNull()});
+export const pushSubscriptions=sqliteTable('push_subscriptions',{id:text('id').primaryKey(),userId:text('user_id').notNull(),sessionHash:text('session_hash').notNull(),endpoint:text('endpoint').notNull(),p256dh:text('p256dh').notNull(),auth:text('auth').notNull(),createdAt:text('created_at').notNull(),deviceId:text('device_id')});
 export const pushDeliveries=sqliteTable('push_deliveries',{id:text('id').primaryKey(),notificationId:text('notification_id').notNull(),subscriptionId:text('subscription_id').notNull(),version:integer('version').notNull(),deliveredVersion:integer('delivered_version').notNull().default(0),claimedUntil:integer('claimed_until').notNull().default(0)});
 
 export const notificationStates=sqliteTable('notification_states',{id:text('id').primaryKey(),userId:text('user_id').notNull(),notificationId:text('notification_id').notNull(),readVersion:integer('read_version').notNull().default(0),dismissedVersion:integer('dismissed_version').notNull().default(0)});
+
+
+export const accountDevices=sqliteTable('account_devices',{
+ id:text('id').primaryKey(),userId:text('user_id').notNull(),name:text('name').notNull(),
+ device:text('device').notNull(),browser:text('browser').notNull(),os:text('os').notNull(),model:text('model').notNull(),
+ firstSeenAt:text('first_seen_at').notNull(),lastSeenAt:text('last_seen_at').notNull(),lastLoginAt:text('last_login_at'),lastLoginMethod:text('last_login_method'),lastPasskeyId:text('last_passkey_id'),
+ permission:text('permission').notNull().default('unknown'),permissionCheckedAt:text('permission_checked_at'),
+});
