@@ -100,7 +100,7 @@ export default function ClientDashboard({onBack}:{onBack?:()=>void}){
    <footer className="client-footer"><span>أعمال برج العاصمة</span><Credit/></footer>
   </main>
   {nav(true)}
-  {financialReport&&<FinancialStatement rows={filtered} data={data} from={from} to={to} initialMode={tab==='payments'?'income':tab==='expenses'||tab==='items'?'expense':'all'} titleOverride={tab==='items'?'تقرير بنود الأعمال':undefined} onClose={()=>{setFinancialReport(false);}}/>}
+  {financialReport&&<FinancialStatement rows={filtered} data={data} from={from} to={to} initialMode={tab==='payments'?'income':tab==='expenses'||tab==='items'?'expense':'all'} titleOverride={tab==='items'?'كشف حساب بنود الأعمال':undefined} onClose={()=>{setFinancialReport(false);}}/>}
   {detail&&<EntryDetails entry={detail} data={data} onClose={()=>setDetailId('')} onEdit={identity.canEdit&&detail.type==='expense'?entry=>{setDetailId('');setEntryForm(entry)}:undefined}/>}
   {statement&&<PaymentStatement payment={statement} data={data} workItems={items} readOnly onClose={()=>setStatementId('')} onExpense={()=>{}}/>}
   {entryForm&&<EntryForm expenseOnly key={entryForm.id||'new'} initial={entryForm} data={data} workItems={items} onClose={()=>setEntryForm(null)} onOpenExisting={entry=>{setEntryForm(null);setDetailId(entry.id)}} onSaved={async saved=>{await load(true);setSavedEntry(saved)}}/>}

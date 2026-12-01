@@ -26,5 +26,5 @@ function WorkItemCard({item,index,kinds,canEdit,onChanged,onStatement}:{item:Ite
 }
 export default function OwnerWorkItems({rows,names,itemKinds={},onChanged,data=rows}:{rows:Entry[],data?:Entry[],names:string[],itemKinds?:Record<string,string[]>,onChanged?:()=>void}){
  const identity=useProjectIdentity(),groups=buildWorkItemSummary(rows,names,true),[statement,setStatement]=useState('');
- return <><div className="owner-item-cards">{groups.map((item,index)=><WorkItemCard key={item.name} item={item} index={index} kinds={kindsFor(item.name,itemKinds)} canEdit={identity.role==='admin'} onChanged={onChanged} onStatement={()=>setStatement(item.name)}/>)}</div>{statement&&<FinancialStatement category={statement} rows={rows.filter(e=>e.type==='expense'&&workOf(e.category)===statement)} data={data} titleOverride={'تقرير كشف حساب '+statement} onClose={()=>setStatement('')}/>}</>;
+ return <><div className="owner-item-cards">{groups.map((item,index)=><WorkItemCard key={item.name} item={item} index={index} kinds={kindsFor(item.name,itemKinds)} canEdit={identity.role==='admin'} onChanged={onChanged} onStatement={()=>setStatement(item.name)}/>)}</div>{statement&&<FinancialStatement category={statement} rows={rows.filter(e=>e.type==='expense'&&workOf(e.category)===statement)} data={data} titleOverride={'كشف حساب '+statement} onClose={()=>setStatement('')}/>}</>;
 }

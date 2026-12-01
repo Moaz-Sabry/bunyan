@@ -20,7 +20,7 @@ export default function FinancialStatement({rows,data,from,to,category,onClose,i
  const movements=[...payments,...expenses].sort(compareLedgerNewest);
  const balances=cachedMovementBalances(data);
  const cashBalance=data.reduce((n,e)=>n+(['income','opening'].includes(e.type)?e.amount:e.type==='expense'?-e.amount:0),0)+historicalPaidTotal(data);
- const title=titleOverride||(category?'تقرير كشف حساب '+category:mode==='expense'?'تقرير المصروفات':mode==='income'?'تقرير الدفعات':'حركة الخزنة');
+ const title=titleOverride||(category?'كشف حساب '+category:mode==='expense'?'تقرير المصروفات':mode==='income'?'تقرير الدفعات':'حركة الخزنة');
  const widths=mode==='income'?[14,25,18,15,14,14]:mode==='expense'?(category?[15,42,25,18]:[14,32,18,20,16]):showCash?[14,28,18,13,13,14]:[14,34,24,14,14];
  return <StatementPortal onClose={onClose}><div className="statement-overlay financial-statement" role="dialog" aria-modal="true" aria-labelledby="financial-statement-title"><section className="statement-sheet">
  <div className="statement-toolbar">{!category&&<label>نوع التقرير<select aria-label="نوع التقرير" value={mode} onChange={e=>setMode(e.target.value as typeof mode)}><option value="all">كل الحركات</option><option value="expense">المصروفات فقط</option><option value="income">الدفعات فقط</option></select></label>}<div><button className="primary" onClick={()=>void printReport('بُنيان - '+title)}><Printer size={17}/> طباعة / حفظ PDF</button><button className="statement-close" onClick={onClose} aria-label="إغلاق البيان"><X/><span>رجوع للقسم</span></button></div></div>
