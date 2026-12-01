@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node tests/postgres-check.mjs && node tests/hardening-check.mjs && node tests/design-check.mjs && node tests/notifications-check.mjs && node tests/notification-worker-check.mjs && node tests/notification-center-check.mjs && node tests/pagination-check.mjs && node tests/whatsapp-share-check.mjs && node tests/notification-feed-check.mjs"
+    "test": "node tests/postgres-check.mjs && node tests/hardening-check.mjs && node tests/design-check.mjs && node tests/notifications-check.mjs && node tests/notification-worker-check.mjs && node tests/notification-center-check.mjs && node tests/pagination-check.mjs && node tests/whatsapp-share-check.mjs && node tests/notification-feed-check.mjs && node tests/funding-source-check.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

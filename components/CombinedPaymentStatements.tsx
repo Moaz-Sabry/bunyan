@@ -2,13 +2,13 @@
 import EntryDate from './EntryDate';
 import {useState} from 'react';
 import {FileText} from 'lucide-react';
-import {Entry,entryReference,formatMoney as money,compareLedgerNewest,paymentExpenses} from '../lib/accounts';
+import {Entry,entryReference,formatMoney as money,compareStatementOldest,paymentExpenses} from '../lib/accounts';
 import {combinedPaymentExpenses} from '../lib/payment-statement';
 import {buildWorkItemSummary} from '../lib/work-item-summary';
 import PaymentStatement from './PaymentStatement';
 export default function CombinedPaymentStatements({data,workItems,readOnly=false}:{data:Entry[],workItems:string[],readOnly?:boolean}){
  const [selectedIds,setSelectedIds]=useState<string[]>([]),[openedIds,setOpenedIds]=useState<string[]|null>(null);
- const payments=data.filter(e=>['income','opening'].includes(e.type)).sort(compareLedgerNewest);
+ const payments=data.filter(e=>['income','opening'].includes(e.type)).sort(compareStatementOldest);
  const usedByPayment=new Map(payments.map(p=>[p.id,paymentExpenses(data,p.id).reduce((n,e)=>n+e.amount,0)]));
  const spentPayments=payments.filter(p=>(usedByPayment.get(p.id)||0)>0);
  const selected=payments.filter(p=>selectedIds.includes(p.id)),opened=payments.filter(p=>openedIds?.includes(p.id));

@@ -33,7 +33,7 @@ const {printReport}=await import('../lib/print-report.ts');const priorWindow=glo
 
 
 const {displayDate}=await import('../lib/display-date.ts');assert.equal(displayDate('2026-11-21'),'21/11/2026','Full numeric dates include day month and year');
-const {default:Recent}=await import('../components/RecentTransactions.tsx');const recentNumeric=renderToStaticMarkup(React.createElement(Recent,{rows:[{...base,date:'2026-11-19'}],onOpen(){}}));assert.ok(recentNumeric.includes('19/11/2026')&&!recentNumeric.includes('نوفمبر'),'Recent operations use numeric dates');
+const {default:Recent}=await import('../components/RecentTransactions.tsx');const recentNumeric=renderToStaticMarkup(React.createElement(Recent,{rows:[{...base,date:'2026-11-19'}],data:[{...base,date:'2026-11-19'}],onOpen(){}}));assert.ok(recentNumeric.includes('19/11/2026')&&!recentNumeric.includes('نوفمبر'),'Recent operations use numeric dates');
 registerHooks({resolve(specifier,context,next){if(specifier==='./StatementPortal'&&context.parentURL?.endsWith('/FinancialStatement.tsx'))return {url:'data:text/javascript,export default function Portal({children}){return children}',shortCircuit:true};return next(specifier,context)}});
 const {default:Financial}=await import('../components/FinancialStatement.tsx');
 const cashLedger=[{...base,id:'receipt-test',type:'income',amount:100000,date:'2026-11-18'},{...base,id:'expense-test',amount:25000,date:'2026-11-19'},{...base,id:'outside-test',amount:900000,method:'مدفوع خارج رصيد المشروع',date:'2026-11-20'}];

@@ -8,12 +8,12 @@ import {useState} from 'react';
 import {combinedPaymentExpenses} from '../lib/payment-statement';
 import {statementItems} from '../lib/statement';
 import {X,Printer,Download,Plus,ArrowDownLeft,Wallet,ArrowUpRight} from 'lucide-react';
-import {Entry,entryReference,formatMoney as money,paymentExpenses,entryAllocations,compareLedgerNewest,isCashExpense} from '../lib/accounts';
+import {Entry,entryReference,formatMoney as money,paymentExpenses,entryAllocations,compareStatementOldest,isCashExpense} from '../lib/accounts';
 import Credit from './Credit';
 import {workOf,kindOf} from '../lib/categories';
 export default function PaymentStatement({payment,payments,data,workItems,onClose,onExpense,readOnly=false}:{payment:Entry,payments?:Entry[],data:Entry[],workItems:string[],readOnly?:boolean,onClose:()=>void,onExpense?:()=>void}){
  const [includeDocuments,setIncludeDocuments]=useState(false);
- const selected=Array.from(new Map((payments||[payment]).filter(p=>['income','opening'].includes(p.type)).map(p=>[p.id,p])).values()).sort(compareLedgerNewest);
+ const selected=Array.from(new Map((payments||[payment]).filter(p=>['income','opening'].includes(p.type)).map(p=>[p.id,p])).values()).sort(compareStatementOldest);
  const selectedIds=selected.map(p=>p.id);
  const multiple=selected.length>1,title=multiple?'بيان صرف الدفعات':'بيان صرف الدفعة';
  const rows=combinedPaymentExpenses(data,selectedIds),received=selected.reduce((n,p)=>n+p.amount,0),spent=rows.reduce((a,e)=>a+e.amount,0),remaining=received-spent;

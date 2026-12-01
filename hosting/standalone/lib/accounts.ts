@@ -1,3 +1,4 @@
+import {displayDate} from './display-date';
 export type Attachment={id:string,entryId:string,name:string,mime:string,size:number};
 export type PaymentAllocation={paymentId:string,amount:number};
 export type Entry={createdBy?:string|null,createdById?:string|null,updatedBy?:string|null,id:string,type:string,date:string,time?:string|null,amount:number,category:string,party:string,description:string,method:string,ref:string,attachments?:Attachment[],reference?:string|null,reviewStatus?:string,reviewedAt?:string|null,reviewedBy?:string|null,createdAt?:string|null,updatedAt?:string|null,version?:number,deletedAt?:string|null,agreementId?:string|null,paymentId?:string|null,paymentAllocations?:PaymentAllocation[],totalExpenseAmount?:number};
@@ -16,9 +17,39 @@ export function entryAllocations(entry:Entry):PaymentAllocation[]{
 export function paymentExpenses(data:Entry[],id:string){
  return data.filter(e=>e.type==='expense').flatMap(e=>{const allocation=entryAllocations(e).find(a=>a.paymentId===id);return allocation?[{...e,totalExpenseAmount:e.amount,amount:allocation.amount}]:[]}).sort(compareLedgerNewest);
 }
-export function fundingDescription(entry:Entry,data:Entry[]){
+/** Original allocated shares remain available to accounting exports. */
+export function fundingAllocationDescription(entry:Entry,data:Entry[]){
  if(isNonCashExpense(entry))return entry.method;
  return entryAllocations(entry).map(a=>(data.find(p=>p.id===a.paymentId)?.description||'دفعة واردة')+' ('+formatMoney(a.amount)+' ج.م)').join(' + ')||'غير مرتبط بدفعة محددة';
+}
+/** Identify each source receipt by its own date and full amount, not this expense's share. */
+export function fundingDescription(entry:Entry,data:Entry[]){
+ if(isNonCashExpense(entry))return entry.method;
+ return entryAllocations(entry).map(allocation=>{
+  const payment=data.find(row=>row.id===allocation.paymentId&&!row.deletedAt&&['income','opening'].includes(row.type));
+  if(!payment)return 'دفعة غير متاحة';
+  return (payment.description||(payment.type==='opening'?'رصيد افتتاحي':'دفعة واردة'))+' — '+displayDate(payment.date)+' — مبلغ الدفعة: '+formatMoney(payment.amount)+' ج.م';
+ }).join(' + ')||'غير مرتبط بدفعة محددة';
+}
+const fundingStartCache=new WeakMap<Entry[],Map<string,Entry[]>>();
+/** First expense in the complete statement's chronological order, independent of pages/filters. */
+export function firstFundingPayments(entry:Entry,data:Entry[]):Entry[]{
+ if(entry.deletedAt||!isCashExpense(entry))return [];
+ let starts=fundingStartCache.get(data);
+ if(!starts){
+  starts=new Map();
+  const sources=new Map(data.filter(row=>!row.deletedAt&&['income','opening'].includes(row.type)).map(row=>[row.id,row]));
+  const seen=new Set<string>();
+  for(const expense of data.filter(row=>!row.deletedAt&&isCashExpense(row)).sort(compareLedgerOldest)){
+   for(const allocation of entryAllocations(expense)){
+    const payment=sources.get(allocation.paymentId);
+    if(!payment||seen.has(payment.id)||!Number.isSafeInteger(allocation.amount)||allocation.amount<=0)continue;
+    seen.add(payment.id);const list=starts.get(expense.id)||[];list.push(payment);starts.set(expense.id,list);
+   }
+  }
+  fundingStartCache.set(data,starts);
+ }
+ return starts.get(entry.id)||[];
 }
 export function allocateOldest(data:Entry[],amount:number,excludeId?:string):PaymentAllocation[]{
  let remaining=amount;const result:PaymentAllocation[]=[];
@@ -56,7 +87,9 @@ function compareDayEntries(a:Entry,b:Entry,direction:number){
 function compareInsertionNewest(a:Entry,b:Entry){return Number(a.type==='opening')-Number(b.type==='opening')||(b.createdAt||b.date+'T00:00:00Z').localeCompare(a.createdAt||a.date+'T00:00:00Z')||b.date.localeCompare(a.date)||compareDayEntries(a,b,-1)}
 /** Display order follows operation date and time, independent of entry creation. */
 export function compareLedgerNewest(a:Entry,b:Entry){return b.date.localeCompare(a.date)||Number(!validOperationTime(a.time))-Number(!validOperationTime(b.time))||(validOperationTime(a.time)&&validOperationTime(b.time)?b.time.localeCompare(a.time):0)||(b.createdAt||'').localeCompare(a.createdAt||'')||b.id.localeCompare(a.id)}
-/** Printed chronological statements start with opening balances and receipts. */
+/** Display statements strictly by operation date, including historical non-cash expenses. */
+export function compareStatementOldest(a:Entry,b:Entry){return a.date.localeCompare(b.date)||compareDayEntries(a,b,1)}
+/** Funding allocation prioritizes opening balances, then the oldest receipts. */
 export function compareLedgerOldest(a:Entry,b:Entry){return Number(b.type==='opening')-Number(a.type==='opening')||a.date.localeCompare(b.date)||compareDayEntries(a,b,1)}
 
 /** Cash movement balances in insertion order; filters never change the running balance. */
@@ -73,6 +106,19 @@ export function movementBalances(data:Entry[]){
 // React replaces the data array when records change; share one calculation across its rows.
 const renderedBalances=new WeakMap<Entry[],ReadonlyMap<string,{before:number,after:number}>>();
 export function cachedMovementBalances(data:Entry[]){let result=renderedBalances.get(data);if(!result){result=movementBalances(data);renderedBalances.set(data,result)}return result}
+/** Statement balances follow operation dates across the complete active ledger. */
+export function statementMovementBalances(data:Entry[]){
+ let balance=0;const result=new Map<string,{before:number,after:number}>();
+ for(const entry of data.filter(row=>!row.deletedAt).sort(compareStatementOldest)){
+  const before=balance;
+  if(['income','opening'].includes(entry.type))balance+=entry.amount;
+  else if(isCashExpense(entry))balance-=entry.amount;
+  result.set(entry.id,{before,after:balance});
+ }
+ return result;
+}
+const renderedStatementBalances=new WeakMap<Entry[],ReadonlyMap<string,{before:number,after:number}>>();
+export function cachedStatementBalances(data:Entry[]){let result=renderedStatementBalances.get(data);if(!result){result=statementMovementBalances(data);renderedStatementBalances.set(data,result)}return result}
 export function previouslyReceived(data:Entry[],party:string,excludeId?:string){
  return data.filter(e=>!e.deletedAt&&e.id!==excludeId&&e.type==='expense'&&e.party.trim()===party.trim()).reduce((n,e)=>n+e.amount,0);
 }
