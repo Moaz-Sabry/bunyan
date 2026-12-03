@@ -1,3 +1,4 @@
+import {authorizeLoginDevice,deviceBlockedResponse} from '../../../lib/device-access';
 import {safeTrackAccountDevice,attachDeviceCookie} from '../../../lib/account-devices';
 import {accessMetadata} from '../../../lib/access-metadata';
 import {generateRegistrationOptions,verifyRegistrationResponse,generateAuthenticationOptions,verifyAuthenticationResponse,type RegistrationResponseJSON,type AuthenticationResponseJSON} from '@simplewebauthn/server';
@@ -49,11 +50,12 @@ export async function POST(request:Request){
  const expectedHandle=Buffer.from(await passkeyUserHandle(account.id)).toString('base64url');if(response.response?.userHandle!==expectedHandle)return json({error:'تعذر التحقق من الحساب.'},401);
  const result=await verifyAuthenticationResponse({response,expectedChallenge:saved.challenge,expectedOrigin:origin,expectedRPID:rpID,requireUserVerification:true,credential:{id:credential.id,publicKey:new Uint8Array(Buffer.from(credential.publicKey,'base64')),counter:credential.counter}});
  if(!result.verified)return json({error:'تعذر التحقق من الجهاز.'},401);
+ const loginDevice=await authorizeLoginDevice(request,{id:account.id,name:account.name});if(!loginDevice.approved)return deviceBlockedResponse(loginDevice);
  const updated=await db.update(passkeys).set({counter:result.authenticationInfo.newCounter}).where(and(eq(passkeys.id,credential.id),eq(passkeys.counter,credential.counter),eq(passkeys.credentialVersion,account.version))).returning({id:passkeys.id});if(!updated.length)return json({error:'تغيّرت طريقة الدخول. حاول مرة أخرى.'},409);
- const token=randomToken();await db.insert(projectSessions).values({tokenHash:await digest(token),expires:Date.now()+sessionLifetimeMs,role:account.role,userId:account.userId});
+ const token=randomToken();await db.insert(projectSessions).values({tokenHash:await digest(token),expires:Date.now()+sessionLifetimeMs,role:account.role,userId:account.userId,deviceId:loginDevice.deviceId,deviceRequired:true});
  await db.insert(auditEvents).values({id:crypto.randomUUID(),entryId:'access:'+account.id,action:'login',actorId:account.id,actorName:account.name,metadataJson:JSON.stringify(accessMetadata(request,'بصمة الجهاز / مفتاح الدخول')),occurredAt:new Date().toISOString(),reason:'دخول بمفتاح الجهاز'});
  await finishLogin(key);const responseResult=json({ok:true,role:account.role==='admin_user'?'admin':'user'},200,cookieValue(token,request));
- return attachDeviceCookie(responseResult,await safeTrackAccountDevice(request,{id:account.id,name:account.name},{loginMethod:'passkey',passkeyId:credential.id}));
+ const tracked=await safeTrackAccountDevice(request,{id:account.id,name:account.name},{loginMethod:'passkey',passkeyId:credential.id});return attachDeviceCookie(responseResult,{id:loginDevice.deviceId,cookie:loginDevice.cookie||tracked?.cookie});
  }catch{return json({error:'لم تكتمل العملية. حاول مرة أخرى أو استخدم كلمة المرور.'},400)}
 }
 export async function DELETE(request:Request){if(request.headers.get('origin')!==new URL(request.url).origin)return json({error:'الطلب غير مسموح.'},403);try{const identity=await projectIdentity(request);if(!identity)return json({error:'سجّل الدخول أولًا.'},401);const b=z.object({id:z.string().min(1).max(2048)}).strict().safeParse(await request.json());if(!b.success)return json({error:'راجع طريقة الدخول.'},400);const removed=await getDb().delete(passkeys).where(and(eq(passkeys.id,b.data.id),eq(passkeys.userId,identity.id))).returning({id:passkeys.id});return json({ok:!!removed.length})}catch{return json({error:'تعذر إزالة طريقة الدخول.'},503)}}

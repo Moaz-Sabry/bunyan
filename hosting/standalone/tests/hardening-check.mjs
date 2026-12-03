@@ -10,9 +10,21 @@ Object.assign(process.env,{DATABASE_URL:'postgres://isolated-audit.invalid/test'
 const api={};for(const [name,path] of Object.entries({access:'project/access',entries:'entries',comments:'comments',users:'users',audit:'audit',backup:'backup',planning:'planning',catalog:'catalog',categories:'categories',review:'entries/review',profile:'profile',notice:'release-notice',passkeys:'passkeys'}))api[name]=await import(new URL('../app/api/'+path+'/route.ts',import.meta.url));
 const {validDate,parseMoney}=await import('../lib/input-validation.ts');const {verifyPassword,hashPassword,passwordNeedsUpgrade,cookieValue,sessionLifetimeSeconds,sessionLifetimeMs,digest}=await import('../lib/auth-crypto.ts');const {loadEntries}=await import('../lib/load-entries.ts');
 const origin='https://audit.example';let cookie='';
-async function request(route,method='GET',body,options={}){const {session=cookie,ip='192.0.2.1',query='',otherOrigin=origin,headers={}}=options;return api[route][method](new Request(origin+'/api/'+route+query,{method,headers:{origin:otherOrigin,'x-vercel-forwarded-for':ip,...(session?{cookie:session}:{}),...(body!==undefined?{'content-type':'application/json'}:{}),...headers},...(body!==undefined?{body:JSON.stringify(body)}:{})}))}
-const sessionOf=response=>response.headers.get('set-cookie')?.split(';')[0]||'';
-async function login(username,password,ip='192.0.2.1'){return request('access','POST',{action:'login',username,password},{session:'',ip})}
+const responseJars=new WeakMap();
+function responseCookies(response){return (response.headers.getSetCookie?.()||[response.headers.get('set-cookie')||'']).flatMap(header=>header.split(/,(?=\s*bunyan_)/)).filter(header=>!/(?:^|;)\s*Max-Age=0(?:;|$)/i.test(header)).map(header=>header.trim().split(';')[0]).filter(Boolean)}
+const browserCookie=jar=>jar.split(';').map(value=>value.trim()).find(value=>value.startsWith('bunyan_device='))||'';
+const sessionOf=response=>responseJars.get(response)||responseCookies(response).join('; ');
+async function request(route,method='GET',body,options={}){const {session=cookie,ip='192.0.2.1',query='',otherOrigin=origin,headers={}}=options;const response=await api[route][method](new Request(origin+'/api/'+route+query,{method,headers:{origin:otherOrigin,'x-vercel-forwarded-for':ip,...(session?{cookie:session}:{}),...(body!==undefined?{'content-type':'application/json'}:{}),...headers},...(body!==undefined?{body:JSON.stringify(body)}:{})}));responseJars.set(response,[...responseCookies(response),browserCookie(session)].filter(Boolean).join('; '));return response}
+async function login(username,password,ip='192.0.2.1'){
+ let response=await request('access','POST',{action:'login',username,password},{session:'',ip});
+ if(response.status!==403||(await response.clone().json()).code!=='DEVICE_NOT_APPROVED')return response;
+ const deviceCookie=browserCookie(sessionOf(response));assert(deviceCookie,'Pending disposable login must identify its browser');
+ // Explicit administrator fixture approval applies only to the requested disposable browser.
+ const token=deviceCookie.slice('bunyan_device='.length),matches=[];for(const row of (await pg.query("SELECT id,user_id FROM bunyan.account_devices WHERE approval_status='pending'")).rows)if(row.id===await digest(row.user_id+'\n'+token))matches.push(row);
+ assert.equal(matches.length,1,'Only the requested disposable browser is approved');
+ await pg.query("UPDATE bunyan.account_devices SET approval_status='approved',approval_version=approval_version+1,decided_at=$1,decided_by='test-fixture-admin' WHERE id=$2 AND approval_status='pending'",[new Date().toISOString(),matches[0].id]);
+ return request('access','POST',{action:'login',username,password},{session:deviceCookie,ip});
+}
 try{
  const ddl=readdirSync(app+'/postgres-migrations').filter(n=>n.endsWith('.sql')).sort().map(n=>readFileSync(app+'/postgres-migrations/'+n,'utf8').replaceAll('--> statement-breakpoint','')).join('\n');await pg.exec('BEGIN;'+ddl+'COMMIT;');
  const {normalizeParty}=await import('../lib/duplicate-expense.ts');for(const name of ['أَحمد  علي','إبراهيم','  عـَلِى  ','\tأحمد علي\n'])check('Indexed Arabic normalization '+JSON.stringify(name),(await pg.query('SELECT bunyan.normalize_party($1) normalized',[name])).rows[0].normalized,normalizeParty(name));
@@ -26,7 +38,7 @@ try{
  check('Spoofed generic forwarding header cannot bypass limiter',(await request('access','POST',{action:'login',username:'audit-admin',password:'wrong'},{session:'',ip:'198.51.100.1',headers:{'x-forwarded-for':'203.0.113.9','x-real-ip':'203.0.113.10'}})).status,429);
  let r=await login('audit-admin','Admin-Test-Only!','198.51.100.2');check('Other IP not locked out',r.status,200);cookie=sessionOf(r);let savedAdmin=(await pg.query('SELECT password_hash FROM bunyan.named_admin_password WHERE id=1')).rows[0];check('Admin upgraded without changing password',savedAdmin.password_hash.startsWith('pbkdf2-sha256$600000$'),true);
  check('Session lifetime is twenty days',sessionLifetimeSeconds,1728000);check('Persistent secure cookie',r.headers.get('set-cookie').includes('Max-Age=1728000')&&r.headers.get('set-cookie').includes('HttpOnly')&&r.headers.get('set-cookie').includes('Secure')&&r.headers.get('set-cookie').includes('SameSite=Strict'),true);
- const adminTokenHash=await digest(cookie.split('=')[1]),initialExpiry=Number((await pg.query('SELECT expires FROM bunyan.project_sessions WHERE token_hash=$1',[adminTokenHash])).rows[0].expires);check('Server lifetime matches cookie',Math.abs(initialExpiry-Date.now()-sessionLifetimeMs)<5000,true);
+ const adminTokenHash=await digest(cookie.split(';').map(value=>value.trim()).find(value=>value.startsWith('bunyan_project_session=')).slice('bunyan_project_session='.length)),initialExpiry=Number((await pg.query('SELECT expires FROM bunyan.project_sessions WHERE token_hash=$1',[adminTokenHash])).rows[0].expires);check('Server lifetime matches cookie',Math.abs(initialExpiry-Date.now()-sessionLifetimeMs)<5000,true);
  const actualNow=Date.now;try{Date.now=()=>actualNow()+19*86400000;check('Remembered login valid on day nineteen',(await (await request('access')).json()).unlocked,true);Date.now=()=>initialExpiry+1;check('Remembered login expires after twenty days',(await (await request('access')).json()).unlocked,false)}finally{Date.now=actualNow}
  check('Logout cookie clears immediately',cookieValue('',new Request(origin),true).includes('Max-Age=0'),true);
  const disposableLogin=await login('audit-admin','Admin-Test-Only!','198.51.100.3'),disposableCookie=sessionOf(disposableLogin);check('Logout succeeds',(await request('access','POST',{action:'lock'},{session:disposableCookie})).status,200);check('Logged out persistent session cannot be reused',(await (await request('access','GET',undefined,{session:disposableCookie})).json()).unlocked,false);
@@ -115,8 +127,8 @@ try{
  // Real WebAuthn cryptographic ceremonies on a disposable authenticator fixture.
  const {isoCBOR}=await import('@simplewebauthn/server/helpers');
  const pkOrigin='http://localhost:5175';let pkIp=20;
- async function pk(body,{session=cookie,challenge='',otherOrigin=pkOrigin,method='POST'}={}){return api.passkeys[method](new Request(pkOrigin+'/api/passkeys',{method,headers:{origin:otherOrigin,'content-type':'application/json','x-vercel-forwarded-for':'203.0.113.'+(pkIp++),cookie:[session,challenge].filter(Boolean).join('; ')},...(body===undefined?{}:{body:JSON.stringify(body)})}))}
- async function options(action,extra={}){const r=await pk({action,...extra});check('Passkey options '+action,r.status,200);return {options:(await r.json()).options,challenge:sessionOf(r)}}
+ async function pk(body,{session=cookie,device=session||cookie,challenge='',otherOrigin=pkOrigin,method='POST'}={}){const deviceCookie=browserCookie(device),response=await api.passkeys[method](new Request(pkOrigin+'/api/passkeys',{method,headers:{origin:otherOrigin,'content-type':'application/json','x-vercel-forwarded-for':'203.0.113.'+(pkIp++),cookie:[session,challenge,deviceCookie].filter(Boolean).join('; ')},...(body===undefined?{}:{body:JSON.stringify(body)})}));responseJars.set(response,[...responseCookies(response),deviceCookie].filter(Boolean).join('; '));return response}
+ async function options(action,extra={},browser={}){const r=await pk({action,...extra},browser);check('Passkey options '+action,r.status,200);return {options:(await r.json()).options,challenge:sessionOf(r)}}
  const pair=generateKeyPairSync('ec',{namedCurve:'prime256v1'}),jwk=pair.publicKey.export({format:'jwk'}),credentialId=randomBytes(32),id=credentialId.toString('base64url');
  const cose=isoCBOR.encode(new Map([[1,2],[3,-7],[-1,1],[-2,new Uint8Array(Buffer.from(jwk.x,'base64url'))],[-3,new Uint8Array(Buffer.from(jwk.y,'base64url'))]]));
  const rpHash=createHash('sha256').update('localhost').digest(),handle=Buffer.from(await (await import('../lib/passkey-account.ts')).passkeyUserHandle('project-admin')).toString('base64url');
@@ -141,8 +153,8 @@ try{
  const viewerOptionsResponse=await pk({action:'register-options',password:viewer.password},{session:viewerCookie}),viewerChallenge=sessionOf(viewerOptionsResponse),viewerOptions=(await viewerOptionsResponse.json()).options;
  check('Read-only owner can enroll own key',viewerOptionsResponse.status,200);
  check('Read-only key enrollment succeeds',(await pk({action:'register-verify',response:registration(viewerOptions.challenge)},{session:viewerCookie,challenge:viewerChallenge})).status,200);
- const viewerAuth=await options('login-options'),viewerAssertion=assertion(viewerAuth.options.challenge);viewerAssertion.response.userHandle=Buffer.from(await (await import('../lib/passkey-account.ts')).passkeyUserHandle(viewerId)).toString('base64url');
- const viewerSignedIn=await pk({action:'login-verify',response:viewerAssertion},{session:'',challenge:viewerAuth.challenge});check('Read-only biometric login succeeds',viewerSignedIn.status,200);
+ const viewerAuth=await options('login-options',{},{session:viewerCookie}),viewerAssertion=assertion(viewerAuth.options.challenge);viewerAssertion.response.userHandle=Buffer.from(await (await import('../lib/passkey-account.ts')).passkeyUserHandle(viewerId)).toString('base64url');
+ const viewerSignedIn=await pk({action:'login-verify',response:viewerAssertion},{session:'',device:viewerCookie,challenge:viewerAuth.challenge});check('Read-only biometric login succeeds',viewerSignedIn.status,200);
  check('Biometric login preserves read-only permissions',(await request('entries','POST',payment,{session:sessionOf(viewerSignedIn)})).status,403);
  await pg.query('UPDATE bunyan.project_users SET active=false WHERE id=$1',[viewerId]);const disabled=await options('login-options'),disabledResponse=assertion(disabled.options.challenge);disabledResponse.response.userHandle=viewerAssertion.response.userHandle;
  check('Disabled account cannot use biometric key',(await pk({action:'login-verify',response:disabledResponse},{session:'',challenge:disabled.challenge})).status,401);

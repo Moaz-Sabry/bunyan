@@ -18,8 +18,20 @@ const api={};for(const [name,path] of Object.entries({access:'project/access',en
 const {sendProjectNotifications,validPushEndpoint,notificationView}=await import('../lib/project-notifications.ts');
 const origin='https://audit.example';let cookie='';
 async function request(route,method='GET',body,options={}){const {session=cookie,ip='192.0.2.1',query='',otherOrigin=origin}=options;return api[route][method](new Request(origin+'/api/'+route+query,{method,headers:{origin:otherOrigin,'x-vercel-forwarded-for':ip,...(session?{cookie:session}:{}),...(body!==undefined?{'content-type':'application/json'}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{})}))}
-const sessionOf=response=>response.headers.get('set-cookie')?.split(';')[0]||'';
-const login=(username,password)=>request('access','POST',{action:'login',username,password},{session:''});
+const responseJars=new WeakMap();
+function responseCookies(response){return (response.headers.getSetCookie?.()||[response.headers.get('set-cookie')||'']).flatMap(header=>header.split(/,(?=\s*bunyan_)/)).filter(header=>!/(?:^|;)\s*Max-Age=0(?:;|$)/i.test(header)).map(header=>header.trim().split(';')[0]).filter(Boolean)}
+const sessionOf=response=>responseJars.get(response)||responseCookies(response).join('; ');
+async function login(username,password){
+ let response=await request('access','POST',{action:'login',username,password},{session:''});
+ if(response.status!==403||(await response.clone().json()).code!=='DEVICE_NOT_APPROVED')return response;
+ const deviceCookie=responseCookies(response).find(value=>value.startsWith('bunyan_device='));assert(deviceCookie,'Pending disposable login must identify its browser');
+ // Explicit fixture approval in the isolated test database; credentials alone never authorize a new browser.
+ const {digest}=await import('../lib/auth-crypto.ts'),token=deviceCookie.slice('bunyan_device='.length);
+ const matches=[];for(const row of (await ledger("SELECT id,user_id FROM bunyan.account_devices WHERE approval_status='pending'")).rows)if(row.id===await digest(row.user_id+'\n'+token))matches.push(row);
+ assert.equal(matches.length,1,'Only the requested disposable browser is approved');
+ await ledger("UPDATE bunyan.account_devices SET approval_status='approved',approval_version=approval_version+1,decided_at=$1,decided_by='test-fixture-admin' WHERE id=$2 AND approval_status='pending'",[new Date().toISOString(),matches[0].id]);
+ response=await request('access','POST',{action:'login',username,password},{session:deviceCookie});responseJars.set(response,[...responseCookies(response),deviceCookie].join('; '));return response;
+}
 const device=(token)=>({endpoint:'https://fcm.googleapis.com/fcm/send/test-'+token,keys:{p256dh:Buffer.alloc(65,1).toString('base64url'),auth:Buffer.alloc(16,2).toString('base64url')}});
 const ledger=(query,params=[])=>pg.query(query,params);
 try{
@@ -123,7 +135,7 @@ try{
  // The notification fan-out must not silently stop at one hundred devices.
  const {digest}=await import('../lib/auth-crypto.ts');
  const adminSubscription=(await ledger('SELECT * FROM bunyan.push_subscriptions WHERE id=$1',[await digest(device('sender-admin').endpoint)])).rows[0];
- for(let i=0;i<101;i++){const d=device('many-'+i),id=await digest(d.endpoint);await ledger('INSERT INTO bunyan.push_subscriptions(id,user_id,session_hash,endpoint,p256dh,auth,created_at) VALUES($1,$2,$3,$4,$5,$6,$7)',[id,adminSubscription.user_id,adminSubscription.session_hash,d.endpoint,d.keys.p256dh,d.keys.auth,new Date().toISOString()])}
+ for(let i=0;i<101;i++){const d=device('many-'+i),id=await digest(d.endpoint);await ledger('INSERT INTO bunyan.push_subscriptions(id,user_id,session_hash,endpoint,p256dh,auth,created_at,device_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[id,adminSubscription.user_id,adminSubscription.session_hash,d.endpoint,d.keys.p256dh,d.keys.auth,new Date().toISOString(),adminSubscription.device_id])}
  const allDevices=await (await request('entries','POST',{...payment,description:'إرسال لجميع الأجهزة المفعلة',amount:100000})).json();
  check('Every activated recipient beyond one hundred receives the addition',recipients(allDevices.id).length,103);
  console.log('PASS: '+checks.length+' notification, Web Push, financial-commit and privacy checks.');

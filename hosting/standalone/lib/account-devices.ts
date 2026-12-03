@@ -1,24 +1,23 @@
 import {getDb} from '../db';
 import {accountDevices,passkeys,pushSubscriptions,projectUsers,legacyOwnerAccess,projectSessions,auditEvents} from '../db/schema';
 import {and,desc,eq,gt,inArray} from 'drizzle-orm';
-import {digest,randomToken} from './auth-crypto';
+import {digest} from './auth-crypto';
 import {accessMetadata} from './access-metadata';
 import {passkeyAccount} from './passkey-account';
 import {env} from './runtime-env';
 import {administratorName} from './admin-name';
+import {browserDeviceContext} from './browser-device-cookie';
 
 export type DevicePermission='granted'|'denied'|'default'|'unsupported'|'unknown';
 export type DeviceLoginMethod='password'|'passkey';
 type Actor={id:string,name:string};
 type TrackOptions={permission?:DevicePermission,loginMethod?:DeviceLoginMethod,passkeyId?:string};
 export type TrackedDevice={id:string,cookie?:string};
-const cookieName='bunyan_device';
 const timestamp=()=>new Date().toISOString();
 
 /** A browser cookie identifies a browser profile, never a unique physical device. */
 export async function trackAccountDevice(request:Request,actor:Actor,options:TrackOptions={}):Promise<TrackedDevice>{
- const oldToken=request.headers.get('cookie')?.split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1)||'';
- const valid=/^[a-f0-9]{64}$/.test(oldToken),token=valid?oldToken:randomToken(),id=await digest(actor.id+'\n'+token);
+ const context=browserDeviceContext(request)!,id=await digest(actor.id+'\n'+context.token);
  const db=getDb(),now=timestamp(),metadata=accessMetadata(request),[old]=await db.select().from(accountDevices).where(eq(accountDevices.id,id));
  const model=metadata.model==='غير متاح'&&old?.model?old.model:metadata.model;
  const changed=!old||options.loginMethod||options.passkeyId||options.permission!==undefined&&(options.permission!==old.permission||!old.permissionCheckedAt||Date.now()-Date.parse(old.permissionCheckedAt)>=60000)||old.device!==metadata.device||old.browser!==metadata.browser||old.os!==metadata.os||old.model!==model;
@@ -30,8 +29,7 @@ export async function trackAccountDevice(request:Request,actor:Actor,options:Tra
   };
   await db.insert(accountDevices).values({id,userId:actor.id,firstSeenAt:now,...updates}).onConflictDoUpdate({target:accountDevices.id,set:updates});
  }
- const cookie=valid?undefined:`${cookieName}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000${new URL(request.url).protocol==='https:'?'; Secure':''}`;
- return {id,cookie};
+ return {id,cookie:context.cookie};
 }
 /** Monitoring must not invalidate a successful sign-in or passkey enrollment. */
 export async function safeTrackAccountDevice(request:Request,actor:Actor,options:TrackOptions={}):Promise<TrackedDevice|null>{
@@ -70,6 +68,7 @@ export async function accountDeviceOverview(){
   if(!accountCache.get(subscription.userId))return false;
   const session=sessionMap.get(subscription.sessionHash);
   if(!session)return false;
+  if(session.deviceRequired||session.deviceId){const device=devices.find(d=>d.id===session.deviceId&&d.userId===subscription.userId);if(!device||device.approvalStatus!=='approved'||subscription.deviceId!==session.deviceId)return false;}
   const subject=session.userId||(session.role==='admin_user'?'project-admin':session.role==='viewer'?'legacy-owner':'');
   return subject===subscription.userId;
  });
@@ -84,7 +83,7 @@ export async function accountDeviceOverview(){
    const permission=device.permission as DevicePermission;
    const passkeyStatus: 'enabled'|'not_registered'|'unknown'=registered?'enabled':unlinkedPasskeys?'unknown':'not_registered';
    const pushStatus:'enabled'|'disabled'|'permission_denied'|'unknown'=!active?'disabled':permission==='denied'?'permission_denied':subscribed&&!['default','unsupported'].includes(permission)?'enabled':!subscribed&&unlinkedPushSubscriptions&&permission==='unknown'?'unknown':'disabled';
-   return {id:device.id,device:device.device,browser:device.browser,os:device.os,model:device.model,firstSeenAt:device.firstSeenAt,lastSeenAt:device.lastSeenAt,lastLoginAt:device.lastLoginAt,lastLoginMethod:device.lastLoginMethod as DeviceLoginMethod|null,passkeyStatus,pushStatus,permission,permissionCheckedAt:device.permissionCheckedAt};
+   return {id:device.id,approvalStatus:device.approvalStatus as 'pending'|'approved'|'rejected',approvalVersion:device.approvalVersion,requestedAt:device.requestedAt,decidedAt:device.decidedAt,device:device.device,browser:device.browser,os:device.os,model:device.model,firstSeenAt:device.firstSeenAt,lastSeenAt:device.lastSeenAt,lastLoginAt:device.lastLoginAt,lastLoginMethod:device.lastLoginMethod as DeviceLoginMethod|null,passkeyStatus,pushStatus,permission,permissionCheckedAt:device.permissionCheckedAt};
   })};
  });
  return {accounts:result,generatedAt,truncated};

@@ -7,10 +7,10 @@
   },
   "scripts": {
     "dev": "next dev --port 5174",
-    "build": "next build",
+    "build": "node scripts/prepare-device-approval.mjs && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node tests/postgres-check.mjs && node tests/hardening-check.mjs && node tests/design-check.mjs && node tests/notifications-check.mjs && node tests/notification-worker-check.mjs && node tests/notification-center-check.mjs && node tests/pagination-check.mjs && node tests/whatsapp-share-check.mjs && node tests/notification-feed-check.mjs && node tests/funding-source-check.mjs"
+    "test": "node tests/postgres-check.mjs && node tests/hardening-check.mjs && node tests/design-check.mjs && node tests/notifications-check.mjs && node tests/notification-worker-check.mjs && node tests/notification-center-check.mjs && node tests/pagination-check.mjs && node tests/whatsapp-share-check.mjs && node tests/notification-feed-check.mjs && node tests/funding-source-check.mjs && node tests/account-devices-check.mjs && node tests/device-presence-check.mjs && node tests/device-approval-check.mjs && node tests/device-approval-build-check.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

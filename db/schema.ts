@@ -17,7 +17,7 @@ export const projectLock = sqliteTable('project_lock', {
  failures:integer('failures').notNull().default(0), lockedUntil:integer('locked_until').notNull().default(0),
 });
 export const projectSessions = sqliteTable('project_sessions', {
- userId:text('user_id'), tokenHash:text('token_hash').primaryKey(), expires:integer('expires').notNull(), role:text('role').notNull().default('admin'),
+ userId:text('user_id'), tokenHash:text('token_hash').primaryKey(), expires:integer('expires').notNull(), role:text('role').notNull().default('admin'),deviceId:text('device_id'),deviceRequired:integer('device_required',{mode:'boolean'}).notNull().default(true),
 });
 
 export const viewerAttempts=sqliteTable('viewer_attempts',{id:integer('id').primaryKey(),failures:integer('failures').notNull().default(0),lockedUntil:integer('locked_until').notNull().default(0)});
@@ -83,4 +83,5 @@ export const accountDevices=sqliteTable('account_devices',{
  device:text('device').notNull(),browser:text('browser').notNull(),os:text('os').notNull(),model:text('model').notNull(),
  firstSeenAt:text('first_seen_at').notNull(),lastSeenAt:text('last_seen_at').notNull(),lastLoginAt:text('last_login_at'),lastLoginMethod:text('last_login_method'),lastPasskeyId:text('last_passkey_id'),
  permission:text('permission').notNull().default('unknown'),permissionCheckedAt:text('permission_checked_at'),
+ approvalStatus:text('approval_status').notNull().default('pending'),approvalVersion:integer('approval_version').notNull().default(0),requestedAt:text('requested_at'),decidedAt:text('decided_at'),decidedBy:text('decided_by'),
 });

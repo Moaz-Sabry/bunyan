@@ -1,6 +1,6 @@
 import webpush from 'web-push';
 import {getDb} from '../db';
-import {projectNotifications,pushSubscriptions,pushDeliveries,entries,notificationStates} from '../db/schema';
+import {projectNotifications,pushSubscriptions,pushDeliveries,entries,notificationStates,accountDevices} from '../db/schema';
 import {eq,and,sql,desc,inArray,getTableColumns,or} from 'drizzle-orm';
 import {digest} from './auth-crypto';
 import {formatMoney,isCashExpense} from './accounts';
@@ -27,6 +27,11 @@ export async function activePushSubscription(subscription:typeof pushSubscriptio
  const {passkeyAccount}=await import('./passkey-account');
  const subject=session.userId|| (session.role==='admin_user'?'project-admin':session.role==='viewer'?'legacy-owner':'');
  if(subject!==subscription.userId)return null;
+ if(session.deviceRequired||session.deviceId){
+  if(!session.deviceId||subscription.deviceId!==session.deviceId)return null;
+  const [device]=await db.select({id:accountDevices.id}).from(accountDevices).where(and(eq(accountDevices.id,session.deviceId),eq(accountDevices.userId,subject),eq(accountDevices.approvalStatus,'approved')));
+  if(!device)return null;
+ }
  const account=subject?await passkeyAccount(subject):null;
  return account?{id:account.id,role:account.role}:null;
 }

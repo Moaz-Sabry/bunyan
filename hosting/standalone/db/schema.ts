@@ -18,7 +18,7 @@ export const projectLock = application.table('project_lock', {
  failures:bigint('failures',{mode:'number'}).notNull().default(0), lockedUntil:bigint('locked_until',{mode:'number'}).notNull().default(0),
 });
 export const projectSessions = application.table('project_sessions', {
- userId:text('user_id'), tokenHash:text('token_hash').primaryKey(), expires:bigint('expires',{mode:'number'}).notNull(), role:text('role').notNull().default('admin'),
+ userId:text('user_id'), tokenHash:text('token_hash').primaryKey(), expires:bigint('expires',{mode:'number'}).notNull(), role:text('role').notNull().default('admin'),deviceId:text('device_id'),deviceRequired:boolean('device_required').notNull().default(true),
 });
 
 export const viewerAttempts=application.table('viewer_attempts',{id:bigint('id',{mode:'number'}).primaryKey(),failures:bigint('failures',{mode:'number'}).notNull().default(0),lockedUntil:bigint('locked_until',{mode:'number'}).notNull().default(0)});
@@ -83,4 +83,5 @@ export const accountDevices=application.table('account_devices',{
  device:text('device').notNull(),browser:text('browser').notNull(),os:text('os').notNull(),model:text('model').notNull(),
  firstSeenAt:text('first_seen_at').notNull(),lastSeenAt:text('last_seen_at').notNull(),lastLoginAt:text('last_login_at'),lastLoginMethod:text('last_login_method'),lastPasskeyId:text('last_passkey_id'),
  permission:text('permission').notNull().default('unknown'),permissionCheckedAt:text('permission_checked_at'),
+ approvalStatus:text('approval_status').notNull().default('pending'),approvalVersion:bigint('approval_version',{mode:'number'}).notNull().default(0),requestedAt:text('requested_at'),decidedAt:text('decided_at'),decidedBy:text('decided_by'),
 });
