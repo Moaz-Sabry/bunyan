@@ -15,8 +15,8 @@ function responseCookies(response){return (response.headers.getSetCookie?.()||[r
 const browserCookie=jar=>jar.split(';').map(value=>value.trim()).find(value=>value.startsWith('bunyan_device='))||'';
 const sessionOf=response=>responseJars.get(response)||responseCookies(response).join('; ');
 async function request(route,method='GET',body,options={}){const {session=cookie,ip='192.0.2.1',query='',otherOrigin=origin,headers={}}=options;const response=await api[route][method](new Request(origin+'/api/'+route+query,{method,headers:{origin:otherOrigin,'x-vercel-forwarded-for':ip,...(session?{cookie:session}:{}),...(body!==undefined?{'content-type':'application/json'}:{}),...headers},...(body!==undefined?{body:JSON.stringify(body)}:{})}));responseJars.set(response,[...responseCookies(response),browserCookie(session)].filter(Boolean).join('; '));return response}
-async function login(username,password,ip='192.0.2.1'){
- let response=await request('access','POST',{action:'login',username,password},{session:'',ip});
+async function login(username,password,ip='192.0.2.1',session=''){
+ let response=await request('access','POST',{action:'login',username,password},{session,ip});
  if(response.status!==403||(await response.clone().json()).code!=='DEVICE_NOT_APPROVED')return response;
  const deviceCookie=browserCookie(sessionOf(response));assert(deviceCookie,'Pending disposable login must identify its browser');
  // Explicit administrator fixture approval applies only to the requested disposable browser.
@@ -27,6 +27,11 @@ async function login(username,password,ip='192.0.2.1'){
 }
 try{
  const ddl=readdirSync(app+'/postgres-migrations').filter(n=>n.endsWith('.sql')).sort().map(n=>readFileSync(app+'/postgres-migrations/'+n,'utf8').replaceAll('--> statement-breakpoint','')).join('\n');await pg.exec('BEGIN;'+ddl+'COMMIT;');
+ // This manager is explicitly approved and bound; no legacy cookie can bootstrap approval.
+ const managerToken='c'.repeat(64),managerBrowser='d'.repeat(64),managerId=await digest('project-admin\n'+managerBrowser),managerAt=new Date().toISOString();
+ await pg.query("INSERT INTO bunyan.account_devices(id,user_id,name,device,browser,os,model,first_seen_at,last_seen_at,approval_status,approval_version,decided_at,decided_by) VALUES($1,'project-admin','مدير الاختبار','كمبيوتر','Chrome','Windows','غير متاح',$2,$2,'approved',1,$2,'test-fixture-admin')",[managerId,managerAt]);
+ await pg.query("INSERT INTO bunyan.project_sessions(token_hash,expires,role,device_id,device_required) VALUES($1,$2,'admin_user',$3,true)",[await digest(managerToken),Date.now()+1728000000,managerId]);
+ const managerFixture='bunyan_project_session='+managerToken+'; bunyan_device='+managerBrowser;
  const {normalizeParty}=await import('../lib/duplicate-expense.ts');for(const name of ['أَحمد  علي','إبراهيم','  عـَلِى  ','\tأحمد علي\n'])check('Indexed Arabic normalization '+JSON.stringify(name),(await pg.query('SELECT bunyan.normalize_party($1) normalized',[name])).rows[0].normalized,normalizeParty(name));
  for(const value of ['2026-13-45','0000-00-00','2026-02-31','1900-02-29','2026-00-10','2026-11-00'])check('Reject invalid date '+value,validDate(value),false);
  for(const value of ['2024-02-29','2000-02-29','2026-02-28','0001-01-01'])check('Accept valid date '+value,validDate(value),true);
@@ -36,7 +41,7 @@ try{
  check('Anonymous ledger denied',(await request('entries','GET',undefined,{session:''})).status,401);
  const guesses=await Promise.all(Array.from({length:15},()=>login('audit-admin','wrong','198.51.100.1')));check('Parallel guesses admitted at most five',guesses.filter(r=>r.status===401).length,5);check('Remaining guesses throttled',guesses.filter(r=>r.status===429).length,10);
  check('Spoofed generic forwarding header cannot bypass limiter',(await request('access','POST',{action:'login',username:'audit-admin',password:'wrong'},{session:'',ip:'198.51.100.1',headers:{'x-forwarded-for':'203.0.113.9','x-real-ip':'203.0.113.10'}})).status,429);
- let r=await login('audit-admin','Admin-Test-Only!','198.51.100.2');check('Other IP not locked out',r.status,200);cookie=sessionOf(r);let savedAdmin=(await pg.query('SELECT password_hash FROM bunyan.named_admin_password WHERE id=1')).rows[0];check('Admin upgraded without changing password',savedAdmin.password_hash.startsWith('pbkdf2-sha256$600000$'),true);
+ let r=await login('audit-admin','Admin-Test-Only!','198.51.100.2',managerFixture);check('Other IP not locked out',r.status,200);cookie=sessionOf(r);let savedAdmin=(await pg.query('SELECT password_hash FROM bunyan.named_admin_password WHERE id=1')).rows[0];check('Admin upgraded without changing password',savedAdmin.password_hash.startsWith('pbkdf2-sha256$600000$'),true);
  check('Session lifetime is twenty days',sessionLifetimeSeconds,1728000);check('Persistent secure cookie',r.headers.get('set-cookie').includes('Max-Age=1728000')&&r.headers.get('set-cookie').includes('HttpOnly')&&r.headers.get('set-cookie').includes('Secure')&&r.headers.get('set-cookie').includes('SameSite=Strict'),true);
  const adminTokenHash=await digest(cookie.split(';').map(value=>value.trim()).find(value=>value.startsWith('bunyan_project_session=')).slice('bunyan_project_session='.length)),initialExpiry=Number((await pg.query('SELECT expires FROM bunyan.project_sessions WHERE token_hash=$1',[adminTokenHash])).rows[0].expires);check('Server lifetime matches cookie',Math.abs(initialExpiry-Date.now()-sessionLifetimeMs)<5000,true);
  const actualNow=Date.now;try{Date.now=()=>actualNow()+19*86400000;check('Remembered login valid on day nineteen',(await (await request('access')).json()).unlocked,true);Date.now=()=>initialExpiry+1;check('Remembered login expires after twenty days',(await (await request('access')).json()).unlocked,false)}finally{Date.now=actualNow}

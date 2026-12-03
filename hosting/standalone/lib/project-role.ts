@@ -15,8 +15,7 @@ async function readSession(request:Request){
  const [session]=await getDb().select().from(projectSessions).where(eq(projectSessions.tokenHash,await digest(token)));
  if(!session||session.expires<=Date.now())return null;
  const identity=await identityForSession(session);if(!identity)return null;
- const allowMissingCookie=request.method==='GET'&&new URL(request.url).pathname==='/api/project/access';
- const bound=await enforceSessionDevice(request,session,identity,allowMissingCookie);if(!bound)return null;
+ const bound=await enforceSessionDevice(request,session,identity);if(!bound)return null;
  sessionIdentities.set(request,identity);return bound;
 }
 export function projectSession(request:Request){let result=sessions.get(request);if(!result){result=readSession(request);sessions.set(request,result)}return result}

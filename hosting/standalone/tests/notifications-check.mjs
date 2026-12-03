@@ -21,8 +21,9 @@ async function request(route,method='GET',body,options={}){const {session=cookie
 const responseJars=new WeakMap();
 function responseCookies(response){return (response.headers.getSetCookie?.()||[response.headers.get('set-cookie')||'']).flatMap(header=>header.split(/,(?=\s*bunyan_)/)).filter(header=>!/(?:^|;)\s*Max-Age=0(?:;|$)/i.test(header)).map(header=>header.trim().split(';')[0]).filter(Boolean)}
 const sessionOf=response=>responseJars.get(response)||responseCookies(response).join('; ');
-async function login(username,password){
- let response=await request('access','POST',{action:'login',username,password},{session:''});
+async function login(username,password,session=''){
+ let response=await request('access','POST',{action:'login',username,password},{session});
+ responseJars.set(response,[...responseCookies(response),session.split(';').map(value=>value.trim()).find(value=>value.startsWith('bunyan_device='))].filter(Boolean).join('; '));
  if(response.status!==403||(await response.clone().json()).code!=='DEVICE_NOT_APPROVED')return response;
  const deviceCookie=responseCookies(response).find(value=>value.startsWith('bunyan_device='));assert(deviceCookie,'Pending disposable login must identify its browser');
  // Explicit fixture approval in the isolated test database; credentials alone never authorize a new browser.
@@ -40,8 +41,13 @@ try{
  await ledger("INSERT INTO bunyan.project_notifications(id,entry_id,type,amount,date,description,party,version,deleted,updated_at) VALUES('legacy-snapshot','legacy','expense',100,'2026-11-24','قديم','اختبار',1,false,'2026-11-24T00:00:00.000Z')");
  await pg.exec(readFileSync(app+'/postgres-migrations/0008_notification_balance.sql','utf8').replaceAll('--> statement-breakpoint',''));
  const historical=(await ledger("SELECT balance_after,balance_pending FROM bunyan.project_notifications WHERE id='legacy-snapshot'")).rows[0];check('Migration does not fabricate old balance',historical.balance_after,null);check('Historical rows do not wait for next save',historical.balance_pending,false);await ledger("DELETE FROM bunyan.project_notifications WHERE id='legacy-snapshot'");
+ // The test manager starts with an explicitly approved browser and a bound session.
+ const {digest:fixtureDigest}=await import('../lib/auth-crypto.ts'),managerToken='c'.repeat(64),managerBrowser='d'.repeat(64),managerId=await fixtureDigest('project-admin\n'+managerBrowser),managerAt=new Date().toISOString();
+ await ledger("INSERT INTO bunyan.account_devices(id,user_id,name,device,browser,os,model,first_seen_at,last_seen_at,approval_status,approval_version,decided_at,decided_by) VALUES($1,'project-admin','مدير الاختبار','كمبيوتر','Chrome','Windows','غير متاح',$2,$2,'approved',1,$2,'test-fixture-admin')",[managerId,managerAt]);
+ await ledger("INSERT INTO bunyan.project_sessions(token_hash,expires,role,device_id,device_required) VALUES($1,$2,'admin_user',$3,true)",[await fixtureDigest(managerToken),Date.now()+1728000000,managerId]);
+ const managerFixture='bunyan_project_session='+managerToken+'; bunyan_device='+managerBrowser;
  check('Anonymous bell is private',(await request('notifications','GET',undefined,{session:''})).status,401);
- cookie=sessionOf(await login('audit-admin','Admin-Test-Only!'));const owner=sessionOf(await login('audit-owner','Owner-Test-Only!'));
+ cookie=sessionOf(await login('audit-admin','Admin-Test-Only!',managerFixture));const owner=sessionOf(await login('audit-owner','Owner-Test-Only!'));
  check('Login does not add operation notices',Number((await ledger('SELECT count(*) n FROM bunyan.project_notifications WHERE entry_id IS NOT NULL')).rows[0].n),0);
  let r=await request('notifications','GET',undefined,{session:owner});const initial=await r.json();check('Initial low balance visible',initial.items[0].id,'cash-low');check('Bell responses not cached',r.headers.get('cache-control'),'no-store');check('Public key available',initial.publicKey,'test-only-public');check('Private key never returned',JSON.stringify(initial).includes('test-only-private'),false);
  for(const endpoint of ['https://localhost/push','https://127.0.0.1/push','http://fcm.googleapis.com/push','https://fcm.googleapis.com.evil.test/push','https://evil.test/fcm.googleapis.com','https://user:pass@fcm.googleapis.com/push','https://fcm.googleapis.com:444/push'])check('Reject push SSRF '+endpoint,validPushEndpoint(endpoint),false);

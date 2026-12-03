@@ -55,7 +55,7 @@ const report=async jar=>{const r=await request('devices','GET',undefined,{jar});
 const account=(data,id)=>{const found=data.accounts.find(a=>a.id===id);assert(found,'Missing account '+id);return found};
 try{
  const migrations=readdirSync(app+'/postgres-migrations').filter(n=>n.endsWith('.sql')).sort();
- const feature=migrations.filter(n=>/account_devices|device_approval/.test(n)),existing=migrations.filter(n=>!feature.includes(n));assert.equal(feature.filter(n=>/account_devices/.test(n)).length,1,'Exactly one additive account device migration');assert.equal(feature.filter(n=>/device_approval/.test(n)).length,1,'Exactly one additive device approval migration');
+ const feature=migrations.filter(n=>/^001[012]_/.test(n)),existing=migrations.filter(n=>!feature.includes(n));assert.equal(feature.filter(n=>/account_devices/.test(n)).length,1,'Exactly one additive account device migration');assert.equal(feature.filter(n=>/device_approval/.test(n)).length,1,'Exactly one additive device approval migration');
  await pg.exec('BEGIN;'+existing.map(n=>readFileSync(app+'/postgres-migrations/'+n,'utf8').replaceAll('--> statement-breakpoint','')).join('\n')+'COMMIT;');
  await pg.query("INSERT INTO bunyan.entries(id,type,date,amount,category,party,description,method,ref,payment_allocations,duplicate_key) VALUES('device-receipt','income','2026-12-01',100000,'تمويل المشروع','جهة اختبار','رصيد قبل إضافة الأجهزة','نقدي','', '[]'::jsonb,'')");
  await pg.query("INSERT INTO bunyan.entries(id,type,date,amount,category,party,description,method,ref,payment_allocations,duplicate_key) VALUES('device-expense','expense','2026-12-01',25000,'أعمال المحارة — مصنعيات','عامل اختبار','مصروف قبل إضافة الأجهزة','نقدي','', '[{\"paymentId\":\"device-receipt\",\"amount\":25000}]'::jsonb,'devices-expense')");
@@ -64,12 +64,16 @@ try{
  const legacyPushToken='b'.repeat(64);await pg.query('INSERT INTO bunyan.project_sessions(token_hash,expires,role) VALUES($1,$2,$3)',[await digest(legacyPushToken),Date.now()+60000,'viewer']);
  const financialBefore=(await pg.query('SELECT * FROM bunyan.entries ORDER BY id')).rows;
  await pg.exec('BEGIN;'+feature.map(n=>readFileSync(app+'/postgres-migrations/'+n,'utf8').replaceAll('--> statement-breakpoint','')).join('\n')+'COMMIT;');
+ check('Strict cleanup revokes the old unbound session',(await pg.query('SELECT count(*) n FROM bunyan.project_sessions WHERE token_hash=$1',[await digest(legacyPushToken)])).rows[0].n,0);
  check('Migration retains every financial field',(await pg.query('SELECT * FROM bunyan.entries ORDER BY id')).rows,financialBefore);
  check('Existing passkey is unlinked, not guessed',(await pg.query("SELECT device_id FROM bunyan.passkeys WHERE id='legacy-secret-credential'")).rows[0].device_id,null);
  check('Existing subscription is unlinked, not guessed',(await pg.query("SELECT device_id FROM bunyan.push_subscriptions WHERE id='legacy-push-id'")).rows[0].device_id,null);
  check('Anonymous cannot inspect account devices',(await request('devices')).status,401);
  check('Anonymous cannot report a device',(await request('current','POST',{permission:'granted'})).status,401);
- const admin=client(windows,''),owner=client();
+ // An explicitly approved, device-bound manager is the disposable fixture authority.
+ const admin=client(windows,''),owner=client(),managerToken='c'.repeat(64),managerBrowser='d'.repeat(64),managerId=await digest('project-admin\n'+managerBrowser),managerAt=new Date().toISOString();
+ await pg.query("INSERT INTO bunyan.account_devices(id,user_id,name,device,browser,os,model,first_seen_at,last_seen_at,approval_status,approval_version,decided_at,decided_by) VALUES($1,'project-admin','مدير اختبار الأجهزة','كمبيوتر','Chrome','Windows','غير متاح',$2,$2,'approved',1,$2,'test-fixture-admin')",[managerId,managerAt]);
+ await pg.query("INSERT INTO bunyan.project_sessions(token_hash,expires,role,device_id,device_required) VALUES($1,$2,'admin_user',$3,true)",[await digest(managerToken),Date.now()+1728000000,managerId]);admin.cookies.set('bunyan_project_session',managerToken);admin.cookies.set('bunyan_device',managerBrowser);
  let response=await login(admin,'devices-admin','Admin-Devices-Only!');check('Administrator login succeeds',response.status,200);
  response=await login(owner,'devices-owner','Owner-Devices-Only!');check('Owner login succeeds',response.status,200);
  const setCookies=loginSetCookies.get(response)||response.headers.getSetCookie?.()||[];
@@ -98,7 +102,7 @@ try{
  const validOwner=await passkeyAccount('legacy-owner');assert(validOwner);
  await pg.query("UPDATE bunyan.passkeys SET credential_version=$1 WHERE id='legacy-secret-credential'",[validOwner.version]);
  await pg.query("UPDATE bunyan.push_subscriptions SET session_hash=$1 WHERE id='legacy-push-id'",[await digest(legacyPushToken)]);
- data=await report(admin);ownerReport=account(data,'legacy-owner');check('Legacy valid credential counted at account level',ownerReport.passkeyCount,1);check('Legacy credential mapping remains unknown',ownerReport.unlinkedPasskeys,1);check('Legacy active subscription counted separately',ownerReport.unlinkedPushSubscriptions,1);
+ data=await report(admin);ownerReport=account(data,'legacy-owner');check('Legacy valid credential counted at account level',ownerReport.passkeyCount,1);check('Legacy credential mapping remains unknown',ownerReport.unlinkedPasskeys,1);check('Unbound historical subscription cannot remain active',ownerReport.unlinkedPushSubscriptions,0);
  await pg.query("INSERT INTO bunyan.passkeys(id,user_id,public_key,counter,credential_version,created_at,device_id) VALUES('linked-secret-credential','legacy-owner','linked-secret-public-key',0,$1,'2026-12-01T10:00:00.000Z',$2)",[validOwner.version,deviceId]);
  data=await report(admin);ownerDevice=account(data,'legacy-owner').devices.find(d=>d.id===deviceId);check('Linked valid passkey marked enabled',ownerDevice.passkeyStatus,'enabled');
  const subscription=deviceSubscription('current-browser');response=await request('subscription','POST',{subscription},{jar:owner});check('Owner push opt-in succeeds',response.status,200);
@@ -126,8 +130,10 @@ try{
   const userClient=client(windows,'');response=await login(userClient,user.username,user.password);check(suffix+' login retains valid response',response.status,200);check(suffix+' login retains its device cookie',!!userClient.cookies.get('bunyan_device'),true);check(suffix+' cannot read admin device report',(await request('devices','GET',undefined,{jar:userClient})).status,403);check(suffix+' can report only its own device',(await request('current','POST',{permission:'default'},{jar:userClient})).status,200);
  }
  const existingSession=client(windows,'');const token='a'.repeat(64);existingSession.cookies.set('bunyan_project_session',token);await pg.query('INSERT INTO bunyan.project_sessions(token_hash,expires,role,device_required) VALUES($1,$2,$3,false)',[await digest(token),Date.now()+60000,'viewer']);
- response=await request('access','GET',undefined,{jar:existingSession});check('Pre-feature session still works',response.status,200);check('Old session can establish a browser cookie',!!existingSession.cookies.get('bunyan_device'),true);
- data=await report(admin);const historicalObservation=account(data,'legacy-owner').devices.find(d=>d.lastLoginAt===null&&d.os==='Windows');assert(historicalObservation,'Observation does not fabricate a fresh login for an old session');
+ const devicesBeforeOldSession=(await pg.query('SELECT id,approval_status FROM bunyan.account_devices ORDER BY id')).rows;
+ response=await request('access','GET',undefined,{jar:existingSession});check('Old unbound session remains locked',(await response.json()).unlocked,false);check('Denied old session gets no browser cookie',!!existingSession.cookies.get('bunyan_device'),false);
+ check('Old session never approves or observes a browser',(await pg.query('SELECT id,approval_status FROM bunyan.account_devices ORDER BY id')).rows,devicesBeforeOldSession);
+ data=await report(admin);check('Denied old session fabricates no historical observation',account(data,'legacy-owner').devices.some(d=>d.lastLoginAt===null&&d.os==='Windows'),false);
  await pg.query("INSERT INTO bunyan.legacy_owner_access(id,name,can_add,can_edit,active) VALUES(1,'المالك',true,true,false) ON CONFLICT(id) DO UPDATE SET active=false");
  check('Disabled owner cannot report a device',(await request('current','POST',{permission:'granted'},{jar:owner})).status,401);
  const inactiveOwner=account(await report(admin),'legacy-owner');check('Disabled account remains labelled inactive for administrator',inactiveOwner.active,false);check('Disabled account has no active credential count',inactiveOwner.passkeyCount,0);check('Disabled account has no enabled push device',inactiveOwner.devices.some(d=>d.pushStatus==='enabled'),false);

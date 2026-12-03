@@ -68,7 +68,8 @@ export async function accountDeviceOverview(){
   if(!accountCache.get(subscription.userId))return false;
   const session=sessionMap.get(subscription.sessionHash);
   if(!session)return false;
-  if(session.deviceRequired||session.deviceId){const device=devices.find(d=>d.id===session.deviceId&&d.userId===subscription.userId);if(!device||device.approvalStatus!=='approved'||subscription.deviceId!==session.deviceId)return false;}
+  if(!session.deviceRequired||!session.deviceId)return false;
+  const device=devices.find(d=>d.id===session.deviceId&&d.userId===subscription.userId);if(!device||device.approvalStatus!=='approved'||subscription.deviceId!==session.deviceId)return false;
   const subject=session.userId||(session.role==='admin_user'?'project-admin':session.role==='viewer'?'legacy-owner':'');
   return subject===subscription.userId;
  });

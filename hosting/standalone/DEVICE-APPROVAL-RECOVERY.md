@@ -2,7 +2,7 @@
 
 A browser approval identifies the browser profile holding its HttpOnly device cookie. It does not identify physical phone hardware. Clearing cookies, another browser profile, or a synced passkey used on a new browser requires another approval. A copied session cookie alone does not authorize a different browser.
 
-Existing sessions present before the additive migration may bind once to their current browser. This is an intentional compatibility transition; historical monitoring records are not automatically approved. New sessions require approval from creation. Re-running the migration never grants legacy status to later sessions.
+Only already approved browser records authorize access. The original one-time legacy-session transition has been removed: an old session can never approve an unknown browser or bypass the manager's decision. The strict-policy migration revokes unbound sessions and sessions without a matching approved browser/account while preserving approved browser records, audit history and financial data. It refuses to run without an active, approved administrator session.
 
 ## Normal approval
 

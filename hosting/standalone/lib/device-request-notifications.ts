@@ -1,7 +1,7 @@
 import webpush from 'web-push';
 import {getDb} from '../db';
 import {accountDevices,projectSessions,pushSubscriptions,pushDeliveries} from '../db/schema';
-import {eq,and,sql,gt,isNull,or,getTableColumns} from 'drizzle-orm';
+import {eq,and,sql,gt,isNull,getTableColumns} from 'drizzle-orm';
 import {digest} from './auth-crypto';
 import {activePushSubscription,pushConfigured,validPushEndpoint} from './project-notifications';
 
@@ -20,10 +20,7 @@ export async function notifyDeviceAccessRequest(deviceId:string){
  const db=getDb(),subscriptions=await db.select(getTableColumns(pushSubscriptions)).from(pushSubscriptions)
   .innerJoin(projectSessions,eq(projectSessions.tokenHash,pushSubscriptions.sessionHash))
   .leftJoin(accountDevices,and(eq(accountDevices.id,projectSessions.deviceId),eq(accountDevices.userId,'project-admin')))
-  .where(and(eq(pushSubscriptions.userId,'project-admin'),eq(projectSessions.role,'admin_user'),isNull(projectSessions.userId),gt(projectSessions.expires,Date.now()),or(
-   and(eq(projectSessions.deviceRequired,false),isNull(projectSessions.deviceId)),
-   and(eq(accountDevices.approvalStatus,'approved'),eq(pushSubscriptions.deviceId,projectSessions.deviceId))
-  ))).limit(100);
+  .where(and(eq(pushSubscriptions.userId,'project-admin'),eq(projectSessions.role,'admin_user'),isNull(projectSessions.userId),gt(projectSessions.expires,Date.now()),eq(projectSessions.deviceRequired,true),eq(accountDevices.approvalStatus,'approved'),eq(pushSubscriptions.deviceId,projectSessions.deviceId))).limit(100);
  // A verified pending request is durable in account_devices even if transport fails.
  for(let offset=0;offset<subscriptions.length;offset+=10)await Promise.allSettled(subscriptions.slice(offset,offset+10).map(async subscription=>{
   if(!validPushEndpoint(subscription.endpoint))return;

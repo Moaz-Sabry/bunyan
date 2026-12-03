@@ -162,6 +162,13 @@
       "when": 1796300000000,
       "tag": "0022_device_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1796400000000,
+      "tag": "0023_require_approved_devices",
+      "breakpoints": true
     }
   ]
 }
