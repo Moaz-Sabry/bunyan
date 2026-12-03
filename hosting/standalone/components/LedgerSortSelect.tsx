@@ -1,0 +1,2 @@
+import {type LedgerSort} from '../lib/ledger-sort';
+export default function LedgerSortSelect({value,onChange}:{value:LedgerSort,onChange:(order:LedgerSort)=>void}){return <select aria-label="ترتيب العمليات" value={value} onChange={event=>onChange(event.target.value as LedgerSort)}><option value="newest">الأحدث أولًا</option><option value="oldest">الأقدم أولًا</option><option value="highest">المبلغ: الأعلى أولًا</option><option value="lowest">المبلغ: الأقل أولًا</option></select>}

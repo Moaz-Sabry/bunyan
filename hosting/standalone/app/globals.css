@@ -100,3 +100,7 @@
 @media(max-width:360px){.simple-entry-modal .form-grid{grid-template-columns:minmax(0,1fr)}}
 
 @media screen{.statement-toolbar{position:sticky;top:0;z-index:3;background:#faf7f2;padding:10px;border-radius:12px}.statement-toolbar>div{display:flex;gap:8px;flex-wrap:wrap}.statement-close{display:inline-flex;align-items:center;gap:6px;min-height:44px}}
+
+/* Account actions keep identity readable on narrow screens. */
+.user-card-info{min-width:0;overflow-wrap:anywhere}.user-card>.user-card-actions{display:flex;flex:0 1 auto;flex-wrap:wrap;gap:8px}.user-card-actions .secondary{white-space:nowrap}
+@media(max-width:600px){.user-card{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:start}.user-card>.user-card-actions{grid-column:1/-1;justify-content:flex-start}.user-card .user-card-actions .secondary{margin-right:0}.user-card-info h3{overflow-wrap:anywhere}}

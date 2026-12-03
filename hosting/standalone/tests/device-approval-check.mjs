@@ -96,5 +96,19 @@ try{
  process.env.PROJECT_ADMIN_LOGIN_SALT=oldResetVars.salt;process.env.PROJECT_ADMIN_LOGIN_HASH=oldResetVars.hash;delete process.env.PROJECT_ADMIN_CREDENTIAL_REVISION;
  const report=await (await request('devices','GET',undefined,{client:manager})).json(),dto=JSON.stringify(report);check('Device DTO includes approval fields',report.accounts.flatMap(a=>a.devices).some(d=>d.approvalStatus==='approved'&&Number.isInteger(d.approvalVersion)),true);for(const secret of ['session_hash','p256dh','public_key',newcomer.cookies.get('bunyan_project_session'),'test-auth'])check('DTO hides '+secret.slice(0,15),dto.includes(secret),false);
  check('Approval operations never change the ledger',(await pg.query('SELECT * FROM bunyan.entries')).rows,beforeLedger);
+ const revokeVersion=(await row(newId)).approval_version;
+ check('Owner cannot remove another device',(await request('devices','PATCH',{id:newId,version:revokeVersion,action:'revoke'},{client:owner})).status,403);
+ check('Manager cannot remove current device',(await request('devices','PATCH',{id:managerId,version:(await row(managerId)).approval_version,action:'revoke'},{client:manager})).status,409);
+ check('Stale remove decision fails',(await request('devices','PATCH',{id:newId,version:0,action:'revoke'},{client:manager})).status,409);
+ check('Manager removes approved device',(await request('devices','PATCH',{id:newId,version:revokeVersion,action:'revoke'},{client:manager})).status,200);
+ check('Removed device approval stays rejected',(await row(newId)).approval_status,'rejected');
+ check('Removed browser session immediately loses access',(await request('entries','GET',undefined,{client:newcomer})).status,401);
+ check('Removed browser cannot log in again',(await login(newcomer)).status,403);
+ check('Removed device sessions deleted',Number((await pg.query('SELECT count(*) n FROM bunyan.project_sessions WHERE device_id=$1',[newId])).rows[0].n),0);
+ const pauseBody={id:'legacy-owner',username:'approval-owner',name:'المالك',canAdd:true,canEdit:true,active:false};
+ check('Manager temporarily pauses account',(await request('users','POST',pauseBody,{client:manager})).status,200);
+ check('Paused account cannot enter',(await login(owner)).status,401);
+ check('Manager can reactivate paused account',(await request('users','POST',{...pauseBody,active:true},{client:manager})).status,200);
+ check('Reactivated account keeps approved device',(await login(owner)).status,200);
  console.log('PASS: '+checks.length+' approved-device authentication, migration, concurrency and privacy checks.');
 }finally{await pg.close();delete globalThis.__deviceApprovalNeon;delete globalThis.__deviceApprovalPush}

@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {registerHooks} from 'node:module';
+registerHooks({resolve(specifier,context,next){try{return next(specifier,context)}catch(error){if(error.code==='ERR_MODULE_NOT_FOUND'&&specifier.startsWith('.')&&!/\.[a-z]+$/i.test(specifier))return next(specifier+'.ts',context);throw error}}});
+const {ledgerComparator}=await import('../lib/ledger-sort.ts');
+const {compareStatementOldest}=await import('../lib/accounts.ts');
+const base={type:'expense',category:'بناء',party:'اختبار',description:'اختبار',method:'نقدي',ref:''};
+const rows=[{...base,id:'old',date:'2026-11-01',amount:500},{...base,id:'new',date:'2026-12-03',amount:200},{...base,id:'middle',date:'2026-12-01',amount:900}],snapshot=JSON.stringify(rows);
+const ids=order=>[...rows].sort(ledgerComparator(order)).map(row=>row.id);
+assert.deepEqual(ids('newest'),['new','middle','old']);assert.deepEqual(ids('oldest'),['old','middle','new']);assert.deepEqual(ids('highest'),['middle','old','new']);assert.deepEqual(ids('lowest'),['new','old','middle']);
+for(const order of ['newest','oldest','highest','lowest'])assert.deepEqual([...rows].sort(ledgerComparator(order)).sort(compareStatementOldest).map(row=>row.id),['old','middle','new'],'Printing remains chronological regardless of display ordering');
+assert.equal(JSON.stringify(rows),snapshot);console.log('PASS: four ledger orderings, immutable source data and independent oldest-first print order.');
