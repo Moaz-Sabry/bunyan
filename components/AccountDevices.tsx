@@ -3,7 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {Bell,Check,Fingerprint,Monitor,RefreshCw,Search,ShieldCheck,Smartphone,Tablet,Users,X} from 'lucide-react';
 
 type Device={
- id:string;device:string;browser:string;os:string;model:string;
+ id:string;device:string;browser:string;os:string;model:string;city?:string|null;country?:string|null;ip?:string|null;
  firstSeenAt:string;lastSeenAt:string;lastLoginAt:string|null;
  lastLoginMethod:'password'|'passkey'|null;
  passkeyStatus:'enabled'|'not_registered'|'unknown';
@@ -25,6 +25,7 @@ const pushLabel=(value:Device['pushStatus'])=>value==='enabled'?'مفعّلة':v
 const known=(value:string|undefined)=>!!value&&value!=='غير متاح';
 const pendingApproval=(device:Device)=>device.approvalStatus==='pending'&&device.requestedAt!=null;
 const approvalLabel=(device:Device)=>device.approvalStatus==='approved'?'جهاز معتمد':device.approvalStatus==='rejected'?'طلب مرفوض':pendingApproval(device)?'بانتظار الموافقة':device.approvalStatus==='pending'?'سجل جهاز سابق':'حالة الاعتماد غير مسجّلة';
+function countryLabel(code:string){try{return new Intl.DisplayNames(['ar'],{type:'region'}).of(code)||code}catch{return code}}
 function DeviceIcon({type}:{type:string}){return type==='هاتف'?<Smartphone size={19}/>:type==='جهاز لوحي'?<Tablet size={19}/>:<Monitor size={19}/>}
 
 export default function AccountDevices(){
@@ -86,9 +87,9 @@ export default function AccountDevices(){
     <p className={'device-approval-state is-'+(device.approvalStatus==='pending'&&!pendingApproval(device)?'historical':device.approvalStatus)}><ShieldCheck size={15}/>{approvalLabel(device)}</p>
     {pendingApproval(device)&&<div className="device-approval-request"><p>طلب دخول لحساب <strong>{account.name}</strong> من هذا المتصفح.</p><div className="device-approval-actions"><button type="button" className="primary" disabled={busy||!!deciding} onClick={()=>void decide(device,'approve')} aria-label={'الموافقة على جهاز '+account.name+' '+device.browser}><Check size={16}/>{deciding===device.id?'جاري الحفظ…':'الموافقة'}</button><button type="button" className="secondary" disabled={busy||!!deciding} onClick={()=>void decide(device,'reject')} aria-label={'رفض جهاز '+account.name+' '+device.browser}><X size={16}/>رفض الطلب</button></div></div>}
     <div className="account-device-badges"><span className={'device-feature-state '+(device.passkeyStatus==='enabled'?'is-enabled':'')}><Fingerprint size={15}/><b>بصمة الجهاز:</b> {passkeyLabel(device.passkeyStatus)}</span><span className={'device-feature-state '+(device.pushStatus==='enabled'?'is-enabled':device.pushStatus==='permission_denied'?'is-blocked':'')}><Bell size={15}/><b>الإشعارات:</b> {pushLabel(device.pushStatus)}</span></div>
-    <dl className="account-device-facts"><div><dt>آخر دخول</dt><dd>{device.lastLoginAt?<time dateTime={device.lastLoginAt}>{dateTime(device.lastLoginAt)}</time>:'لم يُسجّل دخول جديد بعد'}</dd></div><div><dt>طريقة آخر دخول</dt><dd>{method(device.lastLoginMethod)}</dd></div><div><dt>آخر ظهور مسجّل</dt><dd><time dateTime={device.lastSeenAt}>{dateTime(device.lastSeenAt)}</time></dd></div><div><dt>آخر مزامنة لإذن الإشعارات</dt><dd>{device.permissionCheckedAt?<time dateTime={device.permissionCheckedAt}>{dateTime(device.permissionCheckedAt)}</time>:'غير مسجّلة'}</dd></div>{device.requestedAt&&<div><dt>تاريخ طلب الدخول</dt><dd><time dateTime={device.requestedAt}>{dateTime(device.requestedAt)}</time></dd></div>}{device.decidedAt&&<div><dt>تاريخ قرار الإدارة</dt><dd><time dateTime={device.decidedAt}>{dateTime(device.decidedAt)}</time></dd></div>}</dl>
+    <dl className="account-device-facts"><div><dt>بلد الاتصال</dt><dd>{device.country?countryLabel(device.country):'غير متاح'}</dd></div><div><dt>المدينة التقريبية</dt><dd>{device.city||'غير متاحة'}</dd></div><div><dt>عنوان الشبكة</dt><dd><bdi dir="ltr">{device.ip||'غير متاح'}</bdi></dd></div><div><dt>آخر دخول</dt><dd>{device.lastLoginAt?<time dateTime={device.lastLoginAt}>{dateTime(device.lastLoginAt)}</time>:'لم يُسجّل دخول جديد بعد'}</dd></div><div><dt>طريقة آخر دخول</dt><dd>{method(device.lastLoginMethod)}</dd></div><div><dt>آخر ظهور مسجّل</dt><dd><time dateTime={device.lastSeenAt}>{dateTime(device.lastSeenAt)}</time></dd></div><div><dt>آخر مزامنة لإذن الإشعارات</dt><dd>{device.permissionCheckedAt?<time dateTime={device.permissionCheckedAt}>{dateTime(device.permissionCheckedAt)}</time>:'غير مسجّلة'}</dd></div>{device.requestedAt&&<div><dt>تاريخ طلب الدخول</dt><dd><time dateTime={device.requestedAt}>{dateTime(device.requestedAt)}</time></dd></div>}{device.decidedAt&&<div><dt>تاريخ قرار الإدارة</dt><dd><time dateTime={device.decidedAt}>{dateTime(device.decidedAt)}</time></dd></div>}</dl>
    </section>)}</div>}
   </article>)}</div>
-  <p className="account-devices-footnote">الحالة تخص متصفحًا وحسابًا، وليست إثباتًا لهوية جهاز مادي. البصمة والوجه يظلان على الجهاز، ولا تصل بياناتهما إلى الإدارة.</p>
+  <p className="account-devices-footnote">معلومات الاتصال تقريبية وقد تتغير، وتظهر عند تواصل الجهاز التالي مع التطبيق. الحالة تخص متصفحًا وحسابًا، وليست إثباتًا لهوية جهاز مادي. البصمة والوجه يظلان على الجهاز، ولا تصل بياناتهما إلى الإدارة.</p>
  </section>;
 }

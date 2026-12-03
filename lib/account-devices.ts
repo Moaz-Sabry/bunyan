@@ -1,3 +1,4 @@
+import {deviceNetwork} from './device-network';
 import {getDb} from '../db';
 import {accountDevices,passkeys,pushSubscriptions,projectUsers,legacyOwnerAccess,projectSessions,auditEvents} from '../db/schema';
 import {and,desc,eq,gt,inArray} from 'drizzle-orm';
@@ -20,9 +21,10 @@ export async function trackAccountDevice(request:Request,actor:Actor,options:Tra
  const context=browserDeviceContext(request)!,id=await digest(actor.id+'\n'+context.token);
  const db=getDb(),now=timestamp(),metadata=accessMetadata(request),[old]=await db.select().from(accountDevices).where(eq(accountDevices.id,id));
  const model=metadata.model==='غير متاح'&&old?.model?old.model:metadata.model;
- const changed=!old||options.loginMethod||options.passkeyId||options.permission!==undefined&&(options.permission!==old.permission||!old.permissionCheckedAt||Date.now()-Date.parse(old.permissionCheckedAt)>=60000)||old.device!==metadata.device||old.browser!==metadata.browser||old.os!==metadata.os||old.model!==model;
+ const fresh=deviceNetwork(request),hasNetwork=Object.values(fresh).some(Boolean),network=hasNetwork?{city:fresh.city||(fresh.ip&&fresh.ip===old?.ip?old?.city:null)||null,country:fresh.country||(fresh.ip&&fresh.ip===old?.ip?old?.country:null)||null,ip:fresh.ip}:{city:old?.city||null,country:old?.country||null,ip:old?.ip||null};
+ const changed=old?.city!==network.city||old?.country!==network.country||old?.ip!==network.ip||!old||options.loginMethod||options.passkeyId||options.permission!==undefined&&(options.permission!==old.permission||!old.permissionCheckedAt||Date.now()-Date.parse(old.permissionCheckedAt)>=60000)||old.device!==metadata.device||old.browser!==metadata.browser||old.os!==metadata.os||old.model!==model;
  if(changed||Date.now()-Date.parse(old.lastSeenAt)>=60000){
-  const updates={name:actor.name,device:metadata.device,browser:metadata.browser,os:metadata.os,model,lastSeenAt:now,
+  const updates={name:actor.name,device:metadata.device,browser:metadata.browser,os:metadata.os,model,...network,lastSeenAt:now,
    ...(options.permission!==undefined?{permission:options.permission,permissionCheckedAt:now}:{}),
    ...(options.loginMethod?{lastLoginAt:now,lastLoginMethod:options.loginMethod}:{}),
    ...(options.passkeyId?{lastPasskeyId:options.passkeyId}:{}),
@@ -84,7 +86,7 @@ export async function accountDeviceOverview(){
    const permission=device.permission as DevicePermission;
    const passkeyStatus: 'enabled'|'not_registered'|'unknown'=registered?'enabled':unlinkedPasskeys?'unknown':'not_registered';
    const pushStatus:'enabled'|'disabled'|'permission_denied'|'unknown'=!active?'disabled':permission==='denied'?'permission_denied':subscribed&&!['default','unsupported'].includes(permission)?'enabled':!subscribed&&unlinkedPushSubscriptions&&permission==='unknown'?'unknown':'disabled';
-   return {id:device.id,approvalStatus:device.approvalStatus as 'pending'|'approved'|'rejected',approvalVersion:device.approvalVersion,requestedAt:device.requestedAt,decidedAt:device.decidedAt,device:device.device,browser:device.browser,os:device.os,model:device.model,firstSeenAt:device.firstSeenAt,lastSeenAt:device.lastSeenAt,lastLoginAt:device.lastLoginAt,lastLoginMethod:device.lastLoginMethod as DeviceLoginMethod|null,passkeyStatus,pushStatus,permission,permissionCheckedAt:device.permissionCheckedAt};
+   return {id:device.id,approvalStatus:device.approvalStatus as 'pending'|'approved'|'rejected',approvalVersion:device.approvalVersion,requestedAt:device.requestedAt,decidedAt:device.decidedAt,device:device.device,browser:device.browser,os:device.os,model:device.model,city:device.city,country:device.country,ip:device.ip,firstSeenAt:device.firstSeenAt,lastSeenAt:device.lastSeenAt,lastLoginAt:device.lastLoginAt,lastLoginMethod:device.lastLoginMethod as DeviceLoginMethod|null,passkeyStatus,pushStatus,permission,permissionCheckedAt:device.permissionCheckedAt};
   })};
  });
  return {accounts:result,generatedAt,truncated};

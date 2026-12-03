@@ -55,7 +55,7 @@ const report=async jar=>{const r=await request('devices','GET',undefined,{jar});
 const account=(data,id)=>{const found=data.accounts.find(a=>a.id===id);assert(found,'Missing account '+id);return found};
 try{
  const migrations=readdirSync(app+'/postgres-migrations').filter(n=>n.endsWith('.sql')).sort();
- const feature=migrations.filter(n=>/^001[012]_/.test(n)),existing=migrations.filter(n=>!feature.includes(n));assert.equal(feature.filter(n=>/account_devices/.test(n)).length,1,'Exactly one additive account device migration');assert.equal(feature.filter(n=>/device_approval/.test(n)).length,1,'Exactly one additive device approval migration');
+ const feature=migrations.filter(n=>/^001[0123]_/.test(n)),existing=migrations.filter(n=>!feature.includes(n));assert.equal(feature.filter(n=>/account_devices/.test(n)).length,1,'Exactly one additive account device migration');assert.equal(feature.filter(n=>/device_approval/.test(n)).length,1,'Exactly one additive device approval migration');
  await pg.exec('BEGIN;'+existing.map(n=>readFileSync(app+'/postgres-migrations/'+n,'utf8').replaceAll('--> statement-breakpoint','')).join('\n')+'COMMIT;');
  await pg.query("INSERT INTO bunyan.entries(id,type,date,amount,category,party,description,method,ref,payment_allocations,duplicate_key) VALUES('device-receipt','income','2026-12-01',100000,'تمويل المشروع','جهة اختبار','رصيد قبل إضافة الأجهزة','نقدي','', '[]'::jsonb,'')");
  await pg.query("INSERT INTO bunyan.entries(id,type,date,amount,category,party,description,method,ref,payment_allocations,duplicate_key) VALUES('device-expense','expense','2026-12-01',25000,'أعمال المحارة — مصنعيات','عامل اختبار','مصروف قبل إضافة الأجهزة','نقدي','', '[{\"paymentId\":\"device-receipt\",\"amount\":25000}]'::jsonb,'devices-expense')");
@@ -91,6 +91,10 @@ try{
  let ownerDevice=ownerReport.devices.find(d=>d.lastLoginMethod==='password');assert(ownerDevice,'Password login is attributed to a tracked browser');
  check('Device category is parsed from request',ownerDevice.device,'هاتف');check('Browser parsed from request',ownerDevice.browser,'Chrome');check('OS parsed from request',ownerDevice.os,'Android');check('Model is only reported when supplied',ownerDevice.model,'Pixel 8');
  check('Actual login date exists',Number.isFinite(Date.parse(ownerDevice.lastLoginAt)),true);check('Observation date exists',Number.isFinite(Date.parse(ownerDevice.lastSeenAt)),true);
+ await request('current','POST',{permission:'granted'},{jar:owner,headers:{'x-vercel-ip-country':'EG','x-vercel-ip-city':encodeURIComponent('القاهرة'),'x-vercel-forwarded-for':'192.0.2.42'}});
+ const networkDevice=account(await report(admin),'legacy-owner').devices.find(d=>d.id===ownerDevice.id);
+ check('Admin sees last connection country',networkDevice.country,'EG');check('Admin sees decoded approximate city',networkDevice.city,'القاهرة');check('Admin sees validated connection IP',networkDevice.ip,'192.0.2.42');
+ await request('current','POST',{permission:'granted'},{jar:owner,headers:{'x-vercel-forwarded-for':'192.0.2.42'}});check('Missing network hints retain last reported city',account(await report(admin),'legacy-owner').devices.find(d=>d.id===ownerDevice.id).city,'القاهرة');
  const deviceId=ownerDevice.id,deviceCookie=owner.cookies.get('bunyan_device'),ownerSession=owner.cookies.get('bunyan_project_session');
  const countBefore=ownerReport.devices.length;await request('current','POST',{permission:'granted'},{jar:owner});check('Repeat heartbeat retains same browser',account(await report(admin),'legacy-owner').devices.length,countBefore);
  const oldPermissionCheck='2000-01-01T00:00:00.000Z';

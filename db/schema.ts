@@ -80,7 +80,7 @@ export const notificationStates=sqliteTable('notification_states',{id:text('id')
 
 export const accountDevices=sqliteTable('account_devices',{
  id:text('id').primaryKey(),userId:text('user_id').notNull(),name:text('name').notNull(),
- device:text('device').notNull(),browser:text('browser').notNull(),os:text('os').notNull(),model:text('model').notNull(),
+ device:text('device').notNull(),browser:text('browser').notNull(),os:text('os').notNull(),model:text('model').notNull(),city:text('city'),country:text('country'),ip:text('ip'),
  firstSeenAt:text('first_seen_at').notNull(),lastSeenAt:text('last_seen_at').notNull(),lastLoginAt:text('last_login_at'),lastLoginMethod:text('last_login_method'),lastPasskeyId:text('last_passkey_id'),
  permission:text('permission').notNull().default('unknown'),permissionCheckedAt:text('permission_checked_at'),
  approvalStatus:text('approval_status').notNull().default('pending'),approvalVersion:integer('approval_version').notNull().default(0),requestedAt:text('requested_at'),decidedAt:text('decided_at'),decidedBy:text('decided_by'),
