@@ -23,7 +23,7 @@ import PaymentFunding from '../components/PaymentFunding';
 import FinancialStatement from '../components/FinancialStatement';
 import {useState,useEffect} from 'react';
 import {workItems as defaultWorkItems,costKinds,categories as defaultCategories,categoryFor,workOf,kindOf,kindsFor,uniqueWorkItems,availableWorkItems} from '../lib/categories';
-import {Building2,LayoutDashboard,ArrowDownLeft,ArrowUpRight,Layers,Users,FileText,Plus,Search,Download,Printer,X,Pencil,Trash2,Wallet,ChevronLeft,Check,RefreshCw,HardHat,ArrowLeft,LockKeyhole,ShieldCheck,Eye,SlidersHorizontal,MoreHorizontal,House,ArrowLeftRight,ChartNoAxesColumn,Settings} from 'lucide-react';
+import {Building2,LayoutDashboard,ArrowDownLeft,ArrowUpRight,Layers,Users,FileText,Plus,Search,Download,Printer,X,Pencil,Trash2,Wallet,ChevronLeft,Check,RefreshCw,HardHat,ArrowLeft,LockKeyhole,ShieldCheck,Eye,SlidersHorizontal,MoreHorizontal,House,ArrowLeftRight,ChartNoAxesColumn,Settings,Undo2} from 'lucide-react';
 import {Entry,Attachment,entryReference,formatMoney,entryAllocations,fundingDescription,fundingAllocationDescription,compareLedgerNewest,compareStatementOldest,cairoTime,historicalPaidTotal,HISTORICAL_PAID_METHOD,NON_CASH_PAID_METHOD,isNonCashExpense} from '../lib/accounts';
 import EntryThumbnail from '../components/EntryThumbnail';
 import BrandMark from '../components/BrandMark';
@@ -46,12 +46,12 @@ import CatalogManager from '../components/CatalogManager';
 import {partyBalance} from '../lib/party-balance';
 import BackupSettings from '../components/BackupSettings';
 import InstallShortcut from '../components/InstallShortcut';
-const labels:Record<string,string>={income:'دفعة واردة',expense:'مصروف',due:'مستحق جديد',opening:'رصيد افتتاحي'};
+const labels:Record<string,string>={income:'دفعة واردة',expense:'مصروف',due:'مستحق جديد',opening:'رصيد افتتاحي',settlement:'تسوية'};
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
 const money=formatMoney;
 const sum=(rows:Entry[],type:string)=>rows.filter(e=>e.type===type).reduce((a,e)=>a+e.amount,0);
 const blank=(type='expense'):Entry=>({id:'',type,date:today(),time:null,amount:0,category:['income','opening'].includes(type)?'تمويل المشروع':defaultCategories[0],party:'',description:'',method:'نقدي',ref:'',paymentId:null});
-const nav=[['overview','الرئيسية',House],['operations','حركة الخزنة',ArrowLeftRight],['income','الدفعات الواردة',ArrowDownLeft],['expense','المصروفات',ArrowUpRight],['categories','البنود',Layers],['parties','الموردون والمقاولون',Users],['reports','التقارير',ChartNoAxesColumn],['reviews','تحت المراجعة',ShieldCheck],['administration','الإدارة والأمان',ShieldCheck]] as const;
+const nav=[['overview','الرئيسية',House],['operations','حركة الخزنة',ArrowLeftRight],['income','الدفعات الواردة',ArrowDownLeft],['expense','المصروفات',ArrowUpRight],['settlements','التسويات',Undo2],['categories','البنود',Layers],['parties','الموردون والمقاولون',Users],['reports','التقارير',ChartNoAxesColumn],['reviews','تحت المراجعة',ShieldCheck],['administration','الإدارة والأمان',ShieldCheck]] as const;
 export default function Page(){return <ProjectGate><ProjectWorkspace/></ProjectGate>}
 function ProjectWorkspace(){const role=useProjectRole();const [preview,setPreview]=useState(false);return role!=='admin'||preview?<ClientDashboard onBack={role==='admin'?()=>setPreview(false):undefined}/>:<Dashboard onClientPreview={()=>setPreview(true)}/>}
 function Dashboard({onClientPreview}:{onClientPreview:()=>void}){
@@ -68,13 +68,13 @@ function Dashboard({onClientPreview}:{onClientPreview:()=>void}){
  async function lockProject(){try{const r=await fetch('/api/project/access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'lock'})});if(!r.ok)throw Error();window.location.reload()}catch{setToast('تعذر قفل المشروع. حاول مرة أخرى.')}}
 
  useEffect(()=>{let active=true;queueMicrotask(()=>{if(active)void load()});const update=()=>{if(active&&document.visibilityState==='visible')void load()};const timer=setInterval(update,30000);window.addEventListener('focus',update);return()=>{active=false;clearInterval(timer);window.removeEventListener('focus',update)}},[]);useEffect(()=>{if(toast){const t=setTimeout(()=>setToast(''),3500);return()=>clearTimeout(t)}},[toast]);
- const income=sum(data,'income')+sum(data,'opening'),expenses=sum(data,'expense'),due=sum(data,'due');
+ const income=sum(data,'income')+sum(data,'opening'),expenses=sum(data,'expense'),settlements=sum(data,'settlement'),due=sum(data,'due');
  useEffect(()=>{if(tab==='parties')fetch('/api/catalog').then(r=>r.json()).then(v=>setDirectory((v as {items:CatalogItem[]}).items||[])).catch(()=>{})},[tab,data]);
  const reportParties=Array.from(new Set(data.map(e=>e.party))).sort();
  const parties=Array.from(new Set([...data.filter(e=>['expense','due'].includes(e.type)).map(e=>e.party),...directory.filter(e=>e.kind==='party'&&!e.deletedAt).map(e=>e.name)])).filter(name=>!directory.some(e=>e.kind==='party'&&e.name===name&&e.deletedAt)).sort();
  const receipts=data.filter(e=>['income','opening'].includes(e.type)).sort(compareLedgerNewest);
  const statement=data.find(e=>e.id===statementId);
- const selected=data.filter(e=>matchesLedgerEntry(e,{search,from,to,party,category:categoryFilter,kind:kindFilter})&&(!categoryFilter||tab!=='reports'||e.type==='expense')&&(tab!=='reviews'||e.reviewStatus!=='reviewed')&&(tab!=='income'||['income','opening'].includes(e.type))&&(tab!=='expense'||e.type==='expense')).sort(tab==='overview'?compareLedgerNewest:ledgerComparator(sortOrder));
+ const selected=data.filter(e=>matchesLedgerEntry(e,{search,from,to,party,category:categoryFilter,kind:kindFilter})&&(!categoryFilter||tab!=='reports'||e.type==='expense')&&(tab!=='reviews'||e.reviewStatus!=='reviewed')&&(tab!=='income'||['income','opening'].includes(e.type))&&(tab!=='expense'||e.type==='expense')&&(tab!=='settlements'||e.type==='settlement')).sort(tab==='overview'?compareLedgerNewest:ledgerComparator(sortOrder));
  const entryPages=usePagination(selected,15,JSON.stringify([tab,search,from,to,party,categoryFilter,kindFilter,sortOrder]));
  const visibleEntries=tab==='overview'?selected.slice(0,5):entryPages.items;
  function open(type:string,entry?:Entry,category?:string,paymentId?:string){setPendingFiles([]);setUploadError('');setForm(entry?{...entry,time:entry.time||null}:{...blank(type),...(['expense','due'].includes(type)&&workItems[0]?{category:categoryFor(workItems[0],kindsFor(workItems[0],itemKinds)[0])}:{}),...(category?{category}:{}),...(paymentId?{paymentId}:{})});setAmount(entry?String(entry.amount/100):'')}
@@ -90,7 +90,7 @@ function Dashboard({onClientPreview}:{onClientPreview:()=>void}){
  {savedEntry&&<EntrySavedNotice entry={savedEntry} data={error?[]:data} onClose={()=>setSavedEntry(null)}/>}
  <DeviceApprovalNotice onOpenDevices={()=>switchTab('devices')}/>
  {administration?<AdministrationHub section={tab} onSectionChange={switchTab}/>:error?<div className="error">{error}<button onClick={load}><RefreshCw size={16}/> إعادة المحاولة</button></div>:<>
- {['overview','operations','income','expense','reports','reviews'].includes(tab)&&<BalanceOverview income={income} expenses={expenses} historicalPaid={historicalPaidTotal(data)} ready={!loading&&!error} incomeCount={receipts.length} expenseCount={data.filter(e=>e.type==='expense').length} onIncome={()=>switchTab('income')} onExpenses={()=>switchTab('expense')} onBalance={()=>switchTab('operations')}/>}
+ {['overview','operations','income','expense','settlements','reports','reviews'].includes(tab)&&<BalanceOverview income={income} expenses={expenses} settlements={settlements} historicalPaid={historicalPaidTotal(data)} ready={!loading&&!error} incomeCount={receipts.length} expenseCount={data.filter(e=>e.type==='expense').length} onIncome={()=>switchTab('income')} onExpenses={()=>switchTab('expense')} onSettlements={()=>switchTab('settlements')} onBalance={()=>switchTab('operations')}/>}
  {tab==='overview'&&<OverviewActions canAdd onAdd={()=>open('expense')} onBrowse={()=>switchTab('operations')} onFilter={()=>{switchTab('operations');setFiltersOpen(true)}} query={search} onQuery={setSearch}/>}
  {tab==='overview'&&<section className="admin-home-shortcuts" aria-label="اختصارات الإدارة"><button onClick={()=>open('income')}><ArrowDownLeft size={21}/><span>تسجيل دفعة</span></button><button onClick={()=>open('expense')}><ArrowUpRight size={21}/><span>تسجيل مصروف</span></button><button onClick={()=>switchTab('categories')}><Layers size={21}/><span>بنود الأعمال</span></button></section>}
  {['operations','income','expense'].includes(tab)&&<div className="cash-section-tabs" role="group" aria-label="نوع حركة الخزنة">{[['operations','الكل'],['expense','المصروفات'],['income','الدفعات الواردة']].map(([id,label])=><button key={id} data-cash-kind={id} aria-pressed={tab===id} onClick={()=>switchTab(id)}>{label}</button>)}</div>}<div className={tab==='overview'?'overview-insights':''}>
@@ -113,3 +113,4 @@ function Dashboard({onClientPreview}:{onClientPreview:()=>void}){
 
  </div>
 }
+
