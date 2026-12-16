@@ -16,7 +16,8 @@ function Drawing({kind}:{kind:string}) {
 }
 export default function EntryThumbnail({entry}:{entry:Pick<Entry,'type'|'description'|'category'>}) {
  const materials=entryMaterials(entry);
- const keys=materials.length?materials:['income','opening'].includes(entry.type)?['money']:['workers'];
+ const keys=materials.length?materials:['income','opening','settlement'].includes(entry.type)?['money']:['workers'];
  const label=keys.map(key=>key==='money'?'فلوس':materialLabels[key]).join('، ');
  return <span className={'entry-thumbnail illustrated-thumbnail '+(keys.length>1?'has-multiple':'')} role="img" aria-label={label} title={label}>{keys.map(key=><Drawing key={key} kind={key}/>)}</span>
 }
+
