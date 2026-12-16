@@ -7,6 +7,8 @@ export const NON_CASH_PAID_METHOD='مدفوع خارج رصيد المشروع';
 export const isHistoricalExpense=(e:Pick<Entry,'type'|'method'>)=>e.type==='expense'&&e.method===HISTORICAL_PAID_METHOD;
 export const isNonCashExpense=(e:Pick<Entry,'type'|'method'>)=>isHistoricalExpense(e)||(e.type==='expense'&&e.method===NON_CASH_PAID_METHOD);
 export const isCashExpense=(e:Pick<Entry,'type'|'method'>)=>e.type==='expense'&&!isNonCashExpense(e);
+/** A settlement returns unused money from a receipt; it is cash outflow, not an expense. */
+export const isSettlement=(e:Pick<Entry,'type'>)=>e.type==='settlement';
 export const historicalPaidTotal=(rows:Entry[])=>rows.filter(isNonCashExpense).reduce((n,e)=>n+e.amount,0);
 export const formatMoney=(n:number)=>new Intl.NumberFormat('en-US',{minimumFractionDigits:0,maximumFractionDigits:2}).format(n/100);
 /** Older expenses keep their original payment link until they are edited. */
@@ -16,6 +18,9 @@ export function entryAllocations(entry:Entry):PaymentAllocation[]{
 }
 export function paymentExpenses(data:Entry[],id:string){
  return data.filter(e=>e.type==='expense').flatMap(e=>{const allocation=entryAllocations(e).find(a=>a.paymentId===id);return allocation?[{...e,totalExpenseAmount:e.amount,amount:allocation.amount}]:[]}).sort(compareLedgerNewest);
+}
+export function paymentSettlements(data:Entry[],id:string){
+ return data.filter(e=>isSettlement(e)&&e.paymentId===id&&!e.deletedAt).sort(compareLedgerNewest);
 }
 /** Original allocated shares remain available to accounting exports. */
 export function fundingAllocationDescription(entry:Entry,data:Entry[]){
@@ -55,8 +60,10 @@ export function allocateOldest(data:Entry[],amount:number,excludeId?:string):Pay
  let remaining=amount;const result:PaymentAllocation[]=[];
  for(const p of data.filter(e=>['income','opening'].includes(e.type)&&e.id!==excludeId).sort(compareLedgerOldest)){
   const spent=paymentExpenses(data.filter(e=>e.id!==excludeId),p.id).reduce((n,e)=>n+e.amount,0);
-  const share=Math.min(Math.max(0,p.amount-spent),remaining);
-  if(share>0){result.push({paymentId:p.id,amount:share});remaining-=share}
+  const returned=paymentSettlements(data,p.id).reduce((n,e)=>n+e.amount,0);
+  const available=Math.max(0,p.amount-spent-returned);
+  const adjustedShare=Math.min(available,remaining);
+  if(adjustedShare>0){result.push({paymentId:p.id,amount:adjustedShare});remaining-=adjustedShare}
   if(remaining<=0)break;
  }
  return result;
@@ -98,7 +105,7 @@ export function movementBalances(data:Entry[]){
  for(const e of [...data].filter(e=>!e.deletedAt).sort((a,b)=>-compareInsertionNewest(a,b))){
   const before=balance;
   if(['income','opening'].includes(e.type))balance+=e.amount;
-  else if(isCashExpense(e))balance-=e.amount;
+  else if(isCashExpense(e)||isSettlement(e))balance-=e.amount;
   result.set(e.id,{before,after:balance});
  }
  return result;
@@ -112,7 +119,7 @@ export function statementMovementBalances(data:Entry[]){
  for(const entry of data.filter(row=>!row.deletedAt).sort(compareStatementOldest)){
   const before=balance;
   if(['income','opening'].includes(entry.type))balance+=entry.amount;
-  else if(isCashExpense(entry))balance-=entry.amount;
+  else if(isCashExpense(entry)||isSettlement(entry))balance-=entry.amount;
   result.set(entry.id,{before,after:balance});
  }
  return result;
@@ -122,3 +129,4 @@ export function cachedStatementBalances(data:Entry[]){let result=renderedStateme
 export function previouslyReceived(data:Entry[],party:string,excludeId?:string){
  return data.filter(e=>!e.deletedAt&&e.id!==excludeId&&e.type==='expense'&&e.party.trim()===party.trim()).reduce((n,e)=>n+e.amount,0);
 }
+
