@@ -42,7 +42,7 @@ import Credit from './Credit';
 import InstallShortcut from './InstallShortcut';
 import LowBalanceAlert from './LowBalanceAlert';
 import OwnerWorkItems from './OwnerWorkItems';
-const labels:Record<string,string>={opening:'رصيد افتتاحي',income:'دفعة واردة',expense:'مصروف',due:'مستحق غير مدفوع'};
+const labels:Record<string,string>={opening:'رصيد افتتاحي',income:'دفعة واردة',expense:'مصروف',due:'مستحق غير مدفوع',settlement:'تسوية'};
 const sections=[{id:'reports',name:'التقارير',title:'التقارير',icon:ChartNoAxesColumn},{id:'home',name:'الرئيسية',title:'متابعة المشروع',icon:House},{id:'payments',name:'الدفعات',title:'الدفعات الواردة',icon:ArrowDownLeft},{id:'expenses',name:'المصروفات',title:'المصروفات',icon:ArrowUpRight},{id:'items',name:'البنود',title:'البنود',icon:Layers},{id:'activity',name:'حركة الخزنة',title:'حركة الخزنة',icon:FileText}] as const;
 const total=(rows:Entry[],type:string)=>rows.filter(e=>e.type===type).reduce((n,e)=>n+e.amount,0);
 export default function ClientDashboard({onBack}:{onBack?:()=>void}){
@@ -59,8 +59,8 @@ export default function ClientDashboard({onBack}:{onBack?:()=>void}){
  useAppLayerBack(()=>setOwnerMenu(false),ownerMenu);
  async function load(silent=false){if(!silent)setLoading(true);try{const [a,b]=await Promise.all([loadEntries(),fetch('/api/categories')]);if(!b.ok)throw Error();setData(a);const custom=await b.json() as {name:string,deletedAt?:string|null,kinds?:string[]}[];setItems(availableWorkItems(custom));setItemKinds(Object.fromEntries(custom.filter(c=>c.kinds?.length).map(c=>[c.name,c.kinds!])));setReady(true);setError('')}catch{setError('تعذر تحديث الحسابات. أعد المحاولة.')}finally{if(!silent)setLoading(false)}}
  useEffect(()=>{let alive=true;const update=()=>{if(alive&&document.visibilityState==='visible')void load(true)};void load();const timer=setInterval(update,30000);window.addEventListener('focus',update);document.addEventListener('visibilitychange',update);return()=>{alive=false;clearInterval(timer);window.removeEventListener('focus',update);document.removeEventListener('visibilitychange',update)}},[]);
- const incoming=data.filter(e=>['income','opening'].includes(e.type)),expenses=data.filter(e=>e.type==='expense');
- const received=incoming.reduce((n,e)=>n+e.amount,0),spent=total(data,'expense'),balance=received-spent+historicalPaidTotal(data);
+ const incoming=data.filter(e=>['income','opening'].includes(e.type)),expenses=data.filter(e=>e.type==='expense'),settlements=data.filter(e=>e.type==='settlement');
+ const received=incoming.reduce((n,e)=>n+e.amount,0),spent=total(data,'expense'),settlementTotal=total(data,'settlement'),balance=received-spent-settlementTotal+historicalPaidTotal(data);
  const statement=incoming.find(e=>e.id===statementId),detail=data.find(e=>e.id===detailId);
  const filtered=ownerReportRows(data,tab,{search,type,from,to,category,kind,party}).sort(tab==='items'?compareStatementOldest:ledgerComparator(sortOrder)),recent=ownerReportRows(data,'home',{search}).slice(0,5);
  const entryPages=usePagination(filtered,15,JSON.stringify([tab,search,type,from,to,category,kind,party,sortOrder]));
@@ -84,9 +84,9 @@ export default function ClientDashboard({onBack}:{onBack?:()=>void}){
    {error&&<div className="error" role="alert">{error}<button onClick={()=>load()}>إعادة المحاولة</button></div>}
    {role==='admin'&&<button className="secondary" onClick={()=>changeTab('audit')}>سجل النشاط والدخول · خاص بالإدارة</button>}
 
-   {['activity','payments','expenses','reports'].includes(tab)&&<BalanceOverview income={received} expenses={spent} historicalPaid={historicalPaidTotal(data)} ready={ready} incomeCount={incoming.length} expenseCount={expenses.length} onIncome={()=>changeTab('payments')} onExpenses={()=>changeTab('expenses')} onBalance={()=>changeTab('activity')}/>}
+   {['activity','payments','expenses','reports'].includes(tab)&&<BalanceOverview income={received} expenses={spent} settlements={settlementTotal} historicalPaid={historicalPaidTotal(data)} ready={ready} incomeCount={incoming.length} expenseCount={expenses.length} onIncome={()=>changeTab('payments')} onExpenses={()=>changeTab('expenses')} onSettlements={()=>changeTab('activity')} onBalance={()=>changeTab('activity')}/>}
    {tab==='audit'&&role==='admin'?<AuditTrail/>:tab==='home'?<>
-    <BalanceOverview income={received} expenses={spent} historicalPaid={historicalPaidTotal(data)} ready={ready} incomeCount={incoming.length} expenseCount={expenses.length} onIncome={()=>changeTab('payments')} onExpenses={()=>changeTab('expenses')} onBalance={()=>changeTab('activity')}/>
+    <BalanceOverview income={received} expenses={spent} settlements={settlementTotal} historicalPaid={historicalPaidTotal(data)} ready={ready} incomeCount={incoming.length} expenseCount={expenses.length} onIncome={()=>changeTab('payments')} onExpenses={()=>changeTab('expenses')} onSettlements={()=>changeTab('activity')} onBalance={()=>changeTab('activity')}/>
     <OverviewActions canAdd={identity.canAdd} onAdd={()=>setEntryForm(newEntry('expense',items[0]+' — مصنعيات'))} onBrowse={()=>changeTab('activity')} onFilter={()=>{changeTab('activity');setOverviewFilter(true)}} query={search} onQuery={setSearch}/>
     <section className="owner-quick-section"><h2>متابعة المشروع</h2><div className="owner-quick-grid">{([{id:'payments',name:'الدفعات الواردة',hint:'مبالغ التحويلات وبيانات الصرف',count:incoming.length,icon:ArrowDownLeft},{id:'expenses',name:'المصروفات',hint:'كل عملية صرف وتفاصيلها',count:expenses.length,icon:ArrowUpRight},{id:'items',name:'بنود الأعمال',hint:'مصنعيات ومشتريات لكل بند',count:new Set(expenses.map(e=>workOf(e.category))).size,icon:Layers}] as const).map(tile=>{const {id,name,hint,icon:Icon}=tile;const count='count' in tile?tile.count:undefined;return <button key={id} onClick={()=>changeTab(id)}><span className="owner-quick-icon"><Icon size={24}/></span><span><b>{name}</b><small>{hint}</small></span><span className="owner-quick-count">{count!==undefined&&(ready?count:'—')}<ChevronLeft size={17}/></span></button>})}</div></section>
     <div className="overview-insights"><section className="client-section owner-recent"><div className="owner-recent-heading"><h2>آخر العمليات</h2><button className="reference-show-all" onClick={()=>changeTab('activity')}>عرض الكل <ChevronLeft size={14}/></button></div>{!ready?<div className="client-empty">{loading?'جاري التحميل…':'تعذر تحميل الحسابات.'}</div>:recent.length?recordList(recent,true):<div className="client-empty">لا توجد حركات مسجّلة حتى الآن.</div>}<button className="show-all-operations" onClick={()=>changeTab('activity')}>عرض كل العمليات <ChevronLeft size={15}/></button></section><CashflowChart data={data} ready={ready}/></div>
@@ -111,3 +111,4 @@ export default function ClientDashboard({onBack}:{onBack?:()=>void}){
   <div className="print-credit"><BrandMark/><Credit/></div>
  </div>
 }
+
