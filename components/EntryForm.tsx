@@ -6,7 +6,7 @@ import {X,Check} from 'lucide-react';
 import type {Agreement} from '../lib/project-planning';
 import type {CatalogItem} from '../lib/catalog';
 import type {Entry} from '../lib/accounts';
-import {cairoTime,formatMoney,HISTORICAL_PAID_METHOD,NON_CASH_PAID_METHOD,isNonCashExpense,allocateOldest,entryAllocations,paymentExpenses,previouslyReceived} from '../lib/accounts';
+import {cairoTime,formatMoney,HISTORICAL_PAID_METHOD,NON_CASH_PAID_METHOD,isNonCashExpense,isSettlement,allocateOldest,entryAllocations,paymentExpenses,paymentSettlements,previouslyReceived} from '../lib/accounts';
 import {workOf,kindOf,categoryFor,kindsFor} from '../lib/categories';
 import {useProjectIdentity} from './ProjectGate';
 import PaymentFunding from './PaymentFunding';
@@ -15,7 +15,7 @@ import DirectoryNameEditor from './DirectoryNameEditor';
 import PartyPicker from './PartyPicker';
 const methods=['نقدي','تحويل بنكي','إنستاباي','محفظة إلكترونية','شيك'];
 export const entryToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
-export const newEntry=(type:string,category:string):Entry=>({id:'',type,date:entryToday(),time:null,amount:0,category:['income','opening'].includes(type)?'تمويل المشروع':category,party:'',description:'',method:'نقدي',ref:'',paymentId:null,paymentAllocations:[]});
+export const newEntry=(type:string,category:string):Entry=>({id:'',type,date:entryToday(),time:null,amount:0,category:['income','opening'].includes(type)?'تمويل المشروع':type==='settlement'?'تسويات':category,party:'',description:'',method:type==='settlement'?'تسوية':'نقدي',ref:'',paymentId:null,paymentAllocations:[]});
 export default function EntryForm({initial,data,workItems,onClose,onSaved,onOpenExisting,expenseOnly=false}:{initial:Entry,expenseOnly?:boolean,data:Entry[],workItems:string[],onClose:()=>void,onSaved:(entry:Entry)=>Promise<void>|void,onOpenExisting?:(entry:Entry)=>void}){
  useAppLayerBack(onClose);
  const identity=useProjectIdentity();const admin=identity.role==='admin';
@@ -23,7 +23,7 @@ export default function EntryForm({initial,data,workItems,onClose,onSaved,onOpen
  const [manualFunding,setManualFunding]=useState(!!initial.id||!!initial.paymentId),[customDescription,setCustomDescription]=useState(!!initial.description);
  let totalAmount=0;try{totalAmount=parseMoney(amount,{allowZero:true})}catch{}
  const automatic=allocateOldest(data,totalAmount,form.id);
- const effectiveForm={...form,paymentId:manualFunding?form.paymentId:null,paymentAllocations:manualFunding?form.paymentAllocations:automatic};
+ const effectiveForm={...form,paymentId:form.type==='settlement'?form.paymentId:(manualFunding?form.paymentId:null),paymentAllocations:form.type==='expense'?(manualFunding?form.paymentAllocations:automatic):[]};
  const [selectedMaterial,setSelectedMaterial]=useState('');
  const [itemKinds,setItemKinds]=useState<Record<string,string[]>>({});
  const [catalog,setCatalog]=useState<CatalogItem[]>([]),[agreements,setAgreements]=useState<Agreement[]>([]);
@@ -37,6 +37,11 @@ export default function EntryForm({initial,data,workItems,onClose,onSaved,onOpen
   try{
    const total=parseMoney(amount);
    if(['expense','due'].includes(form.type)&&!form.description.trim())throw Error('اكتب بيان المصروف قبل الحفظ.');
+   if(isSettlement(form)){
+    if(!form.paymentId)throw Error('اختار الدفعة التي سيُعاد منها المبلغ.');
+    const payment=data.find(e=>e.id===form.paymentId);const used=payment?paymentExpenses(data.filter(e=>e.id!==form.id),payment.id).reduce((n,e)=>n+e.amount,0):0;const returned=payment?paymentSettlements(data.filter(e=>e.id!==form.id),payment.id).reduce((n,e)=>n+e.amount,0):0;
+    if(!payment||total>Math.max(0,payment.amount-used-returned))throw Error('مبلغ التسوية أكبر من الرصيد المتبقي في الدفعة.');
+   }
    if(form.type==='expense'&&!isNonCashExpense(form)&&entryAllocations(effectiveForm).reduce((n,a)=>n+a.amount,0)!==total)throw Error('رصيد الدفعات غير كافٍ أو توزيع المصروف غير مكتمل. راجع الدفعات قبل الحفظ.');
    if(form.type==='expense'&&!isNonCashExpense(form)&&entryAllocations(effectiveForm).some(a=>a.amount>(data.find(p=>p.id===a.paymentId)?.amount||0)-paymentExpenses(data.filter(e=>e.id!==form.id),a.paymentId).reduce((n,e)=>n+e.amount,0)))throw Error('المبلغ يتجاوز الرصيد المتاح في إحدى الدفعات.');
    const body={...effectiveForm,...(isNonCashExpense(form)?{paymentId:null,paymentAllocations:[]}:{}),amount:total,time:form.id?form.time||null:null,description:form.description.trim()||'دفعة من '+form.party,allowDuplicate:override,duplicateIds:override?duplicates.map(e=>e.id):[]};
@@ -45,18 +50,19 @@ export default function EntryForm({initial,data,workItems,onClose,onSaved,onOpen
    window.dispatchEvent(new Event('bunyan-ledger-saved'));await onSaved(v);onClose();
   }catch(e){setError(e instanceof Error?e.message:'تعذر حفظ العملية.')}finally{setBusy(false)}
  }
- const expense=['expense','due'].includes(form.type);
+ const settlement=isSettlement(form),expense=['expense','due'].includes(form.type);
  const paymentMethods=form.type==='expense'?[...methods,HISTORICAL_PAID_METHOD]:methods;
- return <div className="modal-backdrop"><section className="modal simple-entry-modal" role="dialog" aria-modal="true" aria-labelledby="simple-entry-title"><div className="modal-heading"><div><p className="eyebrow">بُنيان</p><h2 id="simple-entry-title">{form.id?'تعديل ': 'إضافة '}{expense?'مصروف':form.type==='opening'?'رصيد افتتاحي':'دفعة'}</h2></div><button type="button" aria-label="إغلاق الإضافة" disabled={busy} onClick={onClose}><X/></button></div>
+ return <div className="modal-backdrop"><section className="modal simple-entry-modal" role="dialog" aria-modal="true" aria-labelledby="simple-entry-title"><div className="modal-heading"><div><p className="eyebrow">بُنيان</p><h2 id="simple-entry-title">{form.id?'تعديل ': 'إضافة '}{expense?'مصروف':settlement?'تسوية':form.type==='opening'?'رصيد افتتاحي':'دفعة'}</h2></div><button type="button" aria-label="إغلاق الإضافة" disabled={busy} onClick={onClose}><X/></button></div>
  <form onSubmit={e=>{e.preventDefault();void save()}}>
- {admin&&!expenseOnly&&!form.id&&<div className="entry-type-picker">{[['expense','مصروف'],['income','دفعة واردة']].map(([v,label])=><button type="button" key={v} aria-pressed={form.type===v} className={form.type===v?'chosen':''} onClick={()=>update({type:v,method:isNonCashExpense(form)?'نقدي':form.method,category:v==='income'?'تمويل المشروع':categoryFor(workItems[0],'مصنعيات'),paymentId:null,paymentAllocations:[]})}>{label}</button>)}</div>}
+ {admin&&!expenseOnly&&!form.id&&<div className="entry-type-picker">{[['expense','مصروف'],['income','دفعة واردة'],['settlement','تسويات']].map(([v,label])=><button type="button" key={v} aria-pressed={form.type===v} className={form.type===v?'chosen':''} onClick={()=>update({type:v,method:v==='settlement'?'تسوية':'نقدي',category:v==='income'?'تمويل المشروع':v==='settlement'?'تسويات':categoryFor(workItems[0],'مصنعيات'),party:v==='settlement'?'':form.party,paymentId:null,paymentAllocations:[]})}>{label}</button>)}</div>}
  <label className="entry-amount-label">المبلغ · ج.م<input autoFocus required inputMode="decimal" type="text" value={amount} placeholder="0.00" onChange={e=>{setAmount(e.target.value);setDuplicates([])}}/></label>
  {expense&&<label>بيان المصروف<input required aria-label="بيان المصروف" maxLength={500} value={form.description} onChange={e=>{setCustomDescription(true);update({description:e.target.value})}} placeholder="مثال: شراء أسمنت للدور الثاني"/></label>}
+ {settlement&&<label>الدفعة المراد تسويتها<select required aria-label="الدفعة المراد تسويتها" value={form.paymentId||''} onChange={e=>{const payment=data.find(p=>p.id===e.target.value);update({paymentId:e.target.value||null,party:payment?.party||'',description:payment?`تسوية من دفعة ${payment.description}`:''})}}><option value="">اختار الدفعة</option>{data.filter(p=>['income','opening'].includes(p.type)&&!p.deletedAt).sort((a,b)=>b.date.localeCompare(a.date)).map(p=>{const used=paymentExpenses(data,p.id).reduce((n,e)=>n+e.amount,0),returned=paymentSettlements(data,p.id).reduce((n,e)=>n+e.amount,0),available=Math.max(0,p.amount-used-returned);return <option key={p.id} value={p.id} disabled={!available}>{p.date} · {p.party} · متاح {formatMoney(available)} ج.م</option>})}</select><small>التسوية ترجع جزءًا من الدفعة ولا تُحسب مصروفًا.</small></label>}
  {expense&&<><label>البند<select aria-label="بند الأعمال" value={workOf(form.category)} onChange={e=>update({category:categoryFor(e.target.value,kindsFor(e.target.value,itemKinds).includes(kindOf(form.category))?kindOf(form.category):kindsFor(e.target.value,itemKinds)[0])})}>{!workItems.includes(workOf(form.category))&&<option>{workOf(form.category)}</option>}{workItems.map(w=><option key={w}>{w}</option>)}</select></label>{kindsFor(workOf(form.category),itemKinds).length>1||kindsFor(workOf(form.category),itemKinds)[0]!=='مصروف'?<fieldset className="kind-field"><legend>نوع المصروف</legend><div className="kind-picker">{kindsFor(workOf(form.category),itemKinds).map(k=><button type="button" key={k} aria-pressed={kindOf(form.category)===k} className={kindOf(form.category)===k?'chosen':''} onClick={()=>update({category:categoryFor(workOf(form.category),k)})}>{k==='مشتريات'?'خامات / مشتريات':k}</button>)}</div></fieldset>:null}</>}
  {expense&&form.id&&!kindsFor(workOf(form.category),itemKinds).some(k=>categoryFor(workOf(form.category),k)===form.category)&&<p className="form-hint">التقسيم المحفوظ للعملية: {kindOf(form.category)||'مصروف'}</p>}
  {expense&&kindOf(form.category)==='مشتريات'&&materials.length>0&&<label>المادة<select aria-label="اختيار مادة" defaultValue="" onChange={e=>{if(e.target.value){setCustomDescription(true);setSelectedMaterial(e.target.value);update({description:e.target.value})}}}><option value="">اختياري — اختر مادة</option>{materials.map(m=><option key={m.id}>{m.name}</option>)}</select></label>}
  {selectedMaterial&&<DirectoryNameEditor kind="material" name={selectedMaterial} onSaved={name=>{setSelectedMaterial(name);update({description:name});window.dispatchEvent(new Event('focus'))}}/>}
- <PartyPicker value={form.party} names={parties} onChange={party=>update({party})} label={expense?'لمين؟ اسم العامل أو المورد':'الدفعة من مين؟'}/>{!form.id&&parties.includes(form.party)&&<DirectoryNameEditor kind="party" name={form.party} onSaved={party=>{update({party});window.dispatchEvent(new Event('focus'))}}/>}{form.type==='expense'&&form.party.trim()&&<small className="previously-received" role="status">سبق استلام {form.party}: {formatMoney(previouslyReceived(data,form.party,form.id))} ج.م — بدون المصروف الحالي</small>}
+ {!settlement&&<><PartyPicker value={form.party} names={parties} onChange={party=>update({party})} label={expense?'لمين؟ اسم العامل أو المورد':'الدفعة من مين؟'}/>{!form.id&&parties.includes(form.party)&&<DirectoryNameEditor kind="party" name={form.party} onSaved={party=>{update({party});window.dispatchEvent(new Event('focus'))}}/>}{form.type==='expense'&&form.party.trim()&&<small className="previously-received" role="status">سبق استلام {form.party}: {formatMoney(previouslyReceived(data,form.party,form.id))} ج.م — بدون المصروف الحالي</small>}</>}
  {expense&&(matchingAgreements.length>0||form.agreementId)&&<label>الاتفاق المرتبط<select aria-label="الاتفاق المرتبط" value={form.agreementId||''} onChange={e=>update({agreementId:e.target.value||null})}><option value="">بدون اتفاق</option>{matchingAgreements.map(a=><option key={a.id} value={a.id}>{a.party} · {a.workItem} · {formatMoney(a.agreed)} ج.م</option>)}</select><small>اختيار «بدون اتفاق» يفصل الربط فقط ويحفظ المصروف.</small></label>}
  <div className="form-grid"><label>طريقة الدفع<select value={form.method} onChange={e=>update({method:e.target.value,...(e.target.value===HISTORICAL_PAID_METHOD?{paymentId:null,paymentAllocations:[]}: {})})}>{!paymentMethods.includes(form.method)&&<option>{form.method}</option>}{paymentMethods.map(m=><option key={m} value={m}>{m===HISTORICAL_PAID_METHOD?'مدفوع قبل الرصيد الافتتاحي — بدون خصم من الرصيد الحالي':m}</option>)}</select></label><label>التاريخ<input required type="date" value={form.date} onChange={e=>update({date:e.target.value,time:!form.id&&e.target.value!==entryToday()?null:form.time})}/></label></div>
  {form.type==='expense'&&form.method===HISTORICAL_PAID_METHOD&&<p className="form-hint" role="note">مصروف مدفوع سابقًا: يدخل في إجمالي المصروفات والبند، ولا يخصم من الرصيد الحالي أو الدفعات. اختار تاريخ الصرف قبل تاريخ الرصيد الافتتاحي.</p>}
@@ -68,3 +74,4 @@ export default function EntryForm({initial,data,workItems,onClose,onSaved,onOpen
  <div className="modal-footer"><button type="submit" className="primary" disabled={busy}><Check size={18}/>{busy?'جاري الحفظ…':form.id?'حفظ التعديل':'حفظ'}</button><button type="button" className="secondary" disabled={busy} onClick={onClose}>إلغاء</button></div>
  </form><div className="modal-credit"><Credit/></div></section></div>
 }
+
