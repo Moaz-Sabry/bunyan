@@ -5,7 +5,7 @@ import {categories,workOf,kindOf,costKinds,categoryFor} from '../../../lib/categ
 import {savedCategoryKinds} from '../../../lib/category-settings';
 import {getDb} from '../../../db';
 import {entries,customItems,attachments,entryReferences,contractorAgreements,catalogItems,ledgerState} from '../../../db/schema';
-import {validOperationTime,cairoTime,HISTORICAL_PAID_METHOD,NON_CASH_PAID_METHOD} from '../../../lib/accounts';
+import {validOperationTime,cairoTime,HISTORICAL_PAID_METHOD,NON_CASH_PAID_METHOD,paymentExpenses,paymentSettlements} from '../../../lib/accounts';
 import {catalogKey} from '../../../lib/catalog';
 import {visibleEntry} from '../../../lib/entry-presentation';
 import {projectIdentity} from '../../../lib/project-role';
@@ -28,7 +28,7 @@ async function duplicateCandidates(entry:typeof input._type){
  const candidates=await getDb().select().from(entries).where(and(isNull(entries.deletedAt),eq(entries.type,'expense'),eq(entries.amount,entry.amount),eq(entries.category,entry.category),gte(entries.date,range.before),lte(entries.date,range.after),sql`bunyan.normalize_party(${entries.party})=${normalizeParty(entry.party)}`)).limit(11);
  return similarExpenses(candidates,{...entry,id:entry.id||''});
 }
-const input=z.object({id:z.string().max(100).optional(),type:z.enum(['income','expense','due','opening']),date:z.string().refine(validDate,'اختار تاريخًا حقيقيًا.'),time:z.string().refine(validOperationTime).nullable().optional(),amount:z.number().int().positive().max(100000000000),category:z.string().max(500),party:z.string().trim().min(1).max(500),description:z.string().trim().min(1).max(500),method:z.string().max(500),ref:z.string().max(500),agreementId:z.string().max(100).nullable().optional(),paymentId:z.string().max(100).nullable().optional(),paymentAllocations:z.array(z.object({paymentId:z.string().min(1).max(100),amount:z.number().int().positive().max(100000000000)})).max(50).optional(),version:z.number().int().nonnegative().optional(),changeReason:z.string().trim().max(500).optional(),allowDuplicate:z.boolean().optional(),duplicateIds:z.array(z.string().max(100)).max(10).optional()});
+const input=z.object({id:z.string().max(100).optional(),type:z.enum(['income','expense','due','opening','settlement']),date:z.string().refine(validDate,'اختار تاريخًا حقيقيًا.'),time:z.string().refine(validOperationTime).nullable().optional(),amount:z.number().int().positive().max(100000000000),category:z.string().max(500),party:z.string().trim().min(1).max(500),description:z.string().trim().min(1).max(500),method:z.string().max(500),ref:z.string().max(500),agreementId:z.string().max(100).nullable().optional(),paymentId:z.string().max(100).nullable().optional(),paymentAllocations:z.array(z.object({paymentId:z.string().min(1).max(100),amount:z.number().int().positive().max(100000000000)})).max(50).optional(),version:z.number().int().nonnegative().optional(),changeReason:z.string().trim().max(500).optional(),allowDuplicate:z.boolean().optional(),duplicateIds:z.array(z.string().max(100)).max(10).optional()});
 const conflict=()=>Response.json({error:'العملية اتغيّرت من جلسة أخرى. حدّث الصفحة قبل التعديل.'},{status:409,headers:noStore});
 export async function POST(request:Request){
  if(request.headers.get('origin')!==new URL(request.url).origin)return new Response(null,{status:403});
@@ -36,7 +36,7 @@ export async function POST(request:Request){
  try{const unlocked=await requireUnlocked(request);if(unlocked)return unlocked;const parsed=input.safeParse(await request.json());if(!parsed.success)return Response.json({error:'راجع بيانات العملية والمبلغ.'},{status:400});const b=parsed.data,db=getDb();attempted=b;const denied=await requireEntryPermission(request,b.id?'edit':'add');if(denied)return denied;const identity=(await projectIdentity(request))!;
  const [old]=b.id?await db.select().from(entries).where(eq(entries.id,b.id)):[];
  if(b.id&&!old)return Response.json({error:'العملية غير موجودة.'},{status:404});
- if(identity.role!=='admin'&&(b.type!=='expense'||(old&&old.type!=='expense')))return Response.json({error:'حسابك يسمح بإضافة وتعديل المصروفات فقط. الدفعات والرصيد الافتتاحي متاحة لإدارة المشروع فقط.'},{status:403});
+ if(identity.role!=='admin'&&(b.type!=='expense'||(old&&old.type!=='expense')))return Response.json({error:'حسابك يسمح بإضافة وتعديل المصروفات فقط. الدفعات والتسويات متاحة لإدارة المشروع فقط.'},{status:403});
  if(old?.deletedAt)return Response.json({error:'العملية غير موجودة. حدّث الصفحة.'},{status:409});
  if(old&&b.version!==old.version)return conflict();
  const [archivedParty]=await db.select().from(catalogItems).where(eq(catalogItems.id,catalogKey('party',b.party)));
@@ -44,6 +44,16 @@ export async function POST(request:Request){
  if((archivedParty?.deletedAt&&old?.party!==b.party)||(archivedCategory?.deletedAt&&old?.category!==b.category))return Response.json({error:'الجهة أو البند محذوف من القوائم. اختر اسمًا آخر أو أعد إضافته من مكانه.'},{status:409});
  const custom=await db.select().from(customItems),item=workOf(b.category),known=[...categories.map(workOf),...custom.map(c=>workOf(c.name))].includes(item),choices=await savedCategoryKinds(item),valid=old?.category===b.category||known&&choices.some(k=>categoryFor(item,k)===b.category);
  if(['expense','due'].includes(b.type)&&!valid)return Response.json({error:'اختار بند الأعمال وأحد تقسيماته المحفوظة.'},{status:400});
+ if(b.type==='settlement'){
+  if(!b.paymentId)return Response.json({error:'اختار الدفعة التي سيُعاد منها المبلغ.'},{status:400});
+  if(b.paymentAllocations?.length)return Response.json({error:'التسوية ترتبط بدفعة واحدة فقط.'},{status:400});
+  const [payment]=await db.select().from(entries).where(eq(entries.id,b.paymentId));
+  if(!payment||payment.deletedAt||!['income','opening'].includes(payment.type)||payment.id===b.id)return Response.json({error:'اختار دفعة واردة صحيحة للتسوية.'},{status:400});
+  const active=(await db.select().from(entries)).filter(e=>!e.deletedAt&&e.id!==b.id);
+  const used=paymentExpenses(active,payment.id).reduce((n,e)=>n+e.amount,0);
+  const returned=paymentSettlements(active,payment.id).reduce((n,e)=>n+e.amount,0);
+  if(b.amount>Math.max(0,payment.amount-used-returned))return Response.json({error:'مبلغ التسوية أكبر من الرصيد المتبقي في الدفعة.'},{status:409});
+ }
  if(b.method===NON_CASH_PAID_METHOD&&(b.type!=='expense'||b.paymentId||b.paymentAllocations?.length))return Response.json({error:'المصروف بدون خصم من الرصيد يجب أن يكون مدفوعًا، ولا يرتبط بالدفعات الحالية.'},{status:400});
  if(b.method===HISTORICAL_PAID_METHOD){
   if(b.type!=='expense'||b.paymentId||b.paymentAllocations?.length)return Response.json({error:'المصروف القديم المدفوع لا يرتبط بالدفعات الحالية.'},{status:400});
@@ -61,7 +71,7 @@ export async function POST(request:Request){
  if(agreementId){const [a]=await db.select().from(contractorAgreements).where(eq(contractorAgreements.id,agreementId));if(!a||a.party!==b.party||a.workItem!==workOf(b.category)||a.kind!==kindOf(b.category)){if(old?.agreementId===agreementId)agreementId=null;else return Response.json({error:'بيانات المصروف لازم تطابق الجهة والبند والتصنيف في الاتفاق.'},{status:400})}}
  const currentDate=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
  const time=b.time!==undefined?b.time:old?(old.time||null):b.date===currentDate?cairoTime():null;
- const fields={agreementId,type:b.type,date:b.date,time,amount:b.amount,category:b.category,party:b.party,description:b.description,method:b.method,ref:b.ref,paymentId,paymentAllocations};
+ const fields={agreementId:b.type==='settlement'?null:agreementId,type:b.type,date:b.date,time,amount:b.amount,category:b.type==='settlement'?'تسويات':b.category,party:b.party,description:b.description,method:b.type==='settlement'?'تسوية':b.method,ref:b.ref,paymentId:b.type==='settlement'?b.paymentId:paymentId,paymentAllocations:b.type==='settlement'?[]:paymentAllocations};
  const changed=old&&Object.entries(fields).some(([k,v])=>k==='paymentAllocations'?JSON.stringify(old.paymentAllocations)!==JSON.stringify(v):old[k as keyof typeof old]!==v);
  if(old&&!changed)return Response.json(old,{headers:noStore});
  const candidates=await duplicateCandidates(b);
@@ -90,3 +100,4 @@ export async function DELETE(request:Request){
  return Response.json({ok:true},{headers:noStore});
  }catch{return Response.json({error:'تعذر حذف العملية.'},{status:500})}
 }
+
