@@ -3,16 +3,16 @@ import {getDb} from '../db';
 import {projectNotifications,pushSubscriptions,pushDeliveries,entries,notificationStates,accountDevices} from '../db/schema';
 import {eq,and,sql,desc,inArray,getTableColumns,or} from 'drizzle-orm';
 import {digest} from './auth-crypto';
-import {formatMoney,isCashExpense} from './accounts';
+import {formatMoney,isCashExpense,isSettlement} from './accounts';
 const appOrigin='https://bunyan-pi-gilt.vercel.app';
 export function pushConfigured(){return !!process.env.VAPID_PUBLIC_KEY&&!!process.env.VAPID_PRIVATE_KEY}
 export function validPushEndpoint(value:string){try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&(url.hostname==='fcm.googleapis.com'||url.hostname==='web.push.apple.com'||url.hostname==='updates.push.services.mozilla.com'||url.hostname.endsWith('.push.services.mozilla.com')||url.hostname.endsWith('.notify.windows.com')||url.hostname.endsWith('.push.microsoft.com'))}catch{return false}}
 export function briefNotificationDescription(description:string){const text=description.replace(/\s+/gu,' ').trim();const letters=Array.from(text);return letters.length>36?letters.slice(0,35).join('').trimEnd()+'…':text}
 export function notificationView(item:typeof projectNotifications.$inferSelect & {method?:string|null}){
- const title=item.type==='low_balance'?'تنبيه انخفاض رصيد الخزنة':item.type==='income'?'دفعة واردة':'مصروف';
+ const title=item.type==='low_balance'?'تنبيه انخفاض رصيد الخزنة':item.type==='income'?'دفعة واردة':isSettlement(item)?'تسوية':'مصروف';
  const remaining=item.balanceAfter!==null&&Number.isSafeInteger(item.balanceAfter)?item.balanceAfter:null;
  const statement=briefNotificationDescription(item.description);
- const action=item.type==='income'?`تم إضافة مبلغ ${formatMoney(item.amount)} جنيه.`:`${item.method&&isCashExpense({type:item.type,method:item.method})?'تم خصم مبلغ':'تم تسجيل مصروف بقيمة'} ${formatMoney(item.amount)} جنيه.`;
+ const action=item.type==='income'?`تم إضافة مبلغ ${formatMoney(item.amount)} جنيه.`:isSettlement(item)?`تمت تسوية مبلغ ${formatMoney(item.amount)} جنيه.`:`${item.method&&isCashExpense({type:item.type,method:item.method})?'تم خصم مبلغ':'تم تسجيل مصروف بقيمة'} ${formatMoney(item.amount)} جنيه.`;
  const body=item.type==='low_balance'?`رصيد الخزنة ${formatMoney(item.amount)} ج.م، أقل من ٥٠٠٠ جنيه.`:[action,statement?`البيان: ${statement}`:'',remaining!==null?`الرصيد الحالي: ${formatMoney(remaining)} جنيه.`:'','شكرًا لاستخدامكم بُنيان.'].filter(Boolean).join('\n');
  return {id:item.id,entryId:item.entryId,type:item.type,title,body,amount:item.amount,balanceAfter:remaining,date:item.date,description:item.description,party:item.party,version:item.version,deleted:item.deleted,updatedAt:item.updatedAt};
 }
@@ -73,3 +73,4 @@ export async function sendProjectNotifications(entryId?:string,onlySubscriptionI
   // even if a push provider is temporarily unavailable.
  }
 }
+
