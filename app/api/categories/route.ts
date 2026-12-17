@@ -13,20 +13,20 @@ const headers={'Cache-Control':'no-store'};
 export async function GET(request:Request){try{
  const denied=await requireUnlocked(request);if(denied)return denied;
  const db=getDb(),[custom,saved]=await db.batch([db.select().from(customItems),db.select().from(catalogItems)]);
- const rows=new Map(custom.map(e=>[workOf(e.name),{id:e.id,name:workOf(e.name),deletedAt:null as string|null,kinds:undefined as string[]|undefined}]));
- for(const e of saved)if(e.kind==='category')rows.set(e.name,{id:e.id,name:e.name,deletedAt:e.deletedAt,kinds:undefined});
- for(const e of saved)if(e.kind==='category-config'&&!e.deletedAt){const name=e.id.slice('category-config:'.length),config=parseCategorySetting(e.name);if(config){const old=rows.get(name);rows.set(name,{id:old?.id||'category:'+name,name,deletedAt:old?.deletedAt||null,kinds:config.kinds})}}
+ const rows=new Map(custom.map(e=>[workOf(e.name),{id:e.id,name:workOf(e.name),deletedAt:null as string|null,kinds:undefined as string[]|undefined,recipientOptional:false}]));
+ for(const e of saved)if(e.kind==='category')rows.set(e.name,{id:e.id,name:e.name,deletedAt:e.deletedAt,kinds:undefined,recipientOptional:false});
+ for(const e of saved)if(e.kind==='category-config'&&!e.deletedAt){const name=e.id.slice('category-config:'.length),config=parseCategorySetting(e.name);if(config){const old=rows.get(name);rows.set(name,{id:old?.id||'category:'+name,name,deletedAt:old?.deletedAt||null,kinds:config.kinds,recipientOptional:config.recipientOptional===true})}}
  return Response.json([...rows.values()],{headers});
  }catch{return Response.json({error:'تعذر تحميل البنود'},{status:500,headers})}}
 export async function POST(request:Request){try{const body=await request.json() as {name?:string};const result=await addCatalog(new Request(request.url,{method:'POST',headers:request.headers,body:JSON.stringify({kind:'category',name:body.name})}));if(!result.ok)return result;return Response.json({id:'category:'+body.name,name:body.name});}catch{return Response.json({error:'تعذر إضافة البند.'},{status:400})}}
 const name=z.string().trim().min(2).max(100).refine(v=>!v.includes('—')&&!/[\n\r]/.test(v)&&v!=='تمويل المشروع');
-const edit=z.object({previousName:name,name,kinds:z.array(z.string().trim().min(1).max(60).refine(v=>!v.includes('—')&&!/[\n\r]/.test(v))).min(1).max(12)});
+const edit=z.object({previousName:name,name,kinds:z.array(z.string().trim().min(1).max(60).refine(v=>!v.includes('—')&&!/[\n\r]/.test(v))).min(1).max(12),recipientOptional:z.boolean().optional()});
 export async function PATCH(request:Request){
  if(request.headers.get('origin')!==new URL(request.url).origin)return new Response(null,{status:403});
  const denied=await requireAdmin(request);if(denied)return denied;
  try{
  const parsed=edit.safeParse(await request.json());if(!parsed.success)return Response.json({error:'راجع اسم البند والتقسيمات: من تقسيم واحد إلى ١٢، دون الرمز —.'},{status:400,headers});
- const previousName=workOf(parsed.data.previousName.replace(/\s+/g,' ')),newName=workOf(parsed.data.name.replace(/\s+/g,' ')),kinds=[...new Set(parsed.data.kinds.map(k=>k.replace(/\s+/g,' ')))];
+ const previousName=workOf(parsed.data.previousName.replace(/\s+/g,' ')),newName=workOf(parsed.data.name.replace(/\s+/g,' ')),kinds=[...new Set(parsed.data.kinds.map(k=>k.replace(/\s+/g,' ')))],recipientOptional=parsed.data.recipientOptional===true;
  if(kinds.length!==parsed.data.kinds.length||kinds.includes('مصروف')&&kinds.length>1||newName==='رواتب'&&!(kinds.length===1&&kinds[0]==='مصروف'))return Response.json({error:'اختار مصروفًا واحدًا أو تقسيمات مستقلة بدون تكرار. الرواتب بند واحد.'},{status:400,headers});
  const db=getDb(),[revision]=await db.select().from(ledgerState).where(eq(ledgerState.id,1)),catalog=await readCatalog();
  if(!catalog.some(e=>e.kind==='category'&&e.name===previousName&&!e.deletedAt))return Response.json({error:'البند غير موجود. حدّث الصفحة.'},{status:404,headers});
@@ -48,9 +48,10 @@ export async function PATCH(request:Request){
  db.update(contractorAgreements).set({workItem:newName,updatedAt:now,version:sql`${contractorAgreements.version}+1`}).where(eq(contractorAgreements.workItem,previousName)),
  db.update(catalogItems).set({deletedAt:now,updatedAt:now}).where(eq(catalogItems.id,'category-config:'+previousName))
  ]:[]),
- db.insert(catalogItems).values({id:'category-config:'+newName,kind:'category-config',name:JSON.stringify({kinds}),createdAt:now,updatedAt:now}).onConflictDoUpdate({target:catalogItems.id,set:{name:JSON.stringify({kinds}),deletedAt:null,updatedAt:now}}),
+ db.insert(catalogItems).values({id:'category-config:'+newName,kind:'category-config',name:JSON.stringify({kinds,recipientOptional}),createdAt:now,updatedAt:now}).onConflictDoUpdate({target:catalogItems.id,set:{name:JSON.stringify({kinds,recipientOptional}),deletedAt:null,updatedAt:now}}),
  db.insert(auditEvents).values({id:crypto.randomUUID(),entryId:catalogKey('category',newName),action:'category_edit',occurredAt:now,actorName:actor.name,actorId:actor.id,reason:'تعديل اسم وتقسيم البند',beforeJson:JSON.stringify({name:previousName}),afterJson:JSON.stringify({name:newName,kinds})})
  ]);
- return Response.json({ok:true,name:newName,kinds},{headers});
+ return Response.json({ok:true,name:newName,kinds,recipientOptional},{headers});
  }catch{return Response.json({error:'تعذر الحفظ أو تغيّرت البيانات أثناء التعديل. حدّث الصفحة وحاول مرة أخرى.'},{status:409,headers})}
 }
+
