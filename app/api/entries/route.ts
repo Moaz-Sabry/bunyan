@@ -1,8 +1,8 @@
 import {sendProjectNotifications} from '../../../lib/project-notifications';
 import {env} from '../../../lib/runtime-env';
 import {requireUnlocked,requireAdmin,requireEntryPermission} from '../../../lib/project-lock';
-import {categories,workOf,kindOf,costKinds,categoryFor} from '../../../lib/categories';
-import {savedCategoryKinds} from '../../../lib/category-settings';
+import {categories,workOf,kindOf,costKinds,categoryFor,isRecipientOptionalExpense} from '../../../lib/categories';
+import {savedCategoryKinds,savedCategoryRecipientOptional} from '../../../lib/category-settings';
 import {getDb} from '../../../db';
 import {entries,customItems,attachments,entryReferences,contractorAgreements,catalogItems,ledgerState} from '../../../db/schema';
 import {validOperationTime,cairoTime,HISTORICAL_PAID_METHOD,NON_CASH_PAID_METHOD,paymentExpenses,paymentSettlements} from '../../../lib/accounts';
@@ -28,7 +28,7 @@ async function duplicateCandidates(entry:typeof input._type){
  const candidates=await getDb().select().from(entries).where(and(isNull(entries.deletedAt),eq(entries.type,'expense'),eq(entries.amount,entry.amount),eq(entries.category,entry.category),gte(entries.date,range.before),lte(entries.date,range.after),sql`bunyan.normalize_party(${entries.party})=${normalizeParty(entry.party)}`)).limit(11);
  return similarExpenses(candidates,{...entry,id:entry.id||''});
 }
-const input=z.object({id:z.string().max(100).optional(),type:z.enum(['income','expense','due','opening','settlement']),date:z.string().refine(validDate,'اختار تاريخًا حقيقيًا.'),time:z.string().refine(validOperationTime).nullable().optional(),amount:z.number().int().positive().max(100000000000),category:z.string().max(500),party:z.string().trim().min(1).max(500),description:z.string().trim().min(1).max(500),method:z.string().max(500),ref:z.string().max(500),agreementId:z.string().max(100).nullable().optional(),paymentId:z.string().max(100).nullable().optional(),paymentAllocations:z.array(z.object({paymentId:z.string().min(1).max(100),amount:z.number().int().positive().max(100000000000)})).max(50).optional(),version:z.number().int().nonnegative().optional(),changeReason:z.string().trim().max(500).optional(),allowDuplicate:z.boolean().optional(),duplicateIds:z.array(z.string().max(100)).max(10).optional()});
+const input=z.object({id:z.string().max(100).optional(),type:z.enum(['income','expense','due','opening','settlement']),date:z.string().refine(validDate,'اختار تاريخًا حقيقيًا.'),time:z.string().refine(validOperationTime).nullable().optional(),amount:z.number().int().positive().max(100000000000),category:z.string().max(500),party:z.string().trim().max(500),description:z.string().trim().min(1).max(500),method:z.string().max(500),ref:z.string().max(500),agreementId:z.string().max(100).nullable().optional(),paymentId:z.string().max(100).nullable().optional(),paymentAllocations:z.array(z.object({paymentId:z.string().min(1).max(100),amount:z.number().int().positive().max(100000000000)})).max(50).optional(),version:z.number().int().nonnegative().optional(),changeReason:z.string().trim().max(500).optional(),allowDuplicate:z.boolean().optional(),duplicateIds:z.array(z.string().max(100)).max(10).optional()});
 const conflict=()=>Response.json({error:'العملية اتغيّرت من جلسة أخرى. حدّث الصفحة قبل التعديل.'},{status:409,headers:noStore});
 export async function POST(request:Request){
  if(request.headers.get('origin')!==new URL(request.url).origin)return new Response(null,{status:403});
@@ -37,6 +37,7 @@ export async function POST(request:Request){
  const [old]=b.id?await db.select().from(entries).where(eq(entries.id,b.id)):[];
  if(b.id&&!old)return Response.json({error:'العملية غير موجودة.'},{status:404});
  if(identity.role!=='admin'&&(b.type!=='expense'||(old&&old.type!=='expense')))return Response.json({error:'حسابك يسمح بإضافة وتعديل المصروفات فقط. الدفعات والتسويات متاحة لإدارة المشروع فقط.'},{status:403});
+ if(!b.party.trim()&&!(b.type==='expense'&&(isRecipientOptionalExpense(b.category)||await savedCategoryRecipientOptional(b.category))))return Response.json({error:'اكتب اسم المستلم أو الجهة قبل الحفظ.'},{status:400});
  if(old?.deletedAt)return Response.json({error:'العملية غير موجودة. حدّث الصفحة.'},{status:409});
  if(old&&b.version!==old.version)return conflict();
  const [archivedParty]=await db.select().from(catalogItems).where(eq(catalogItems.id,catalogKey('party',b.party)));
