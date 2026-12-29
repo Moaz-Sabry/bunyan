@@ -13,7 +13,7 @@ export function notificationView(item:typeof projectNotifications.$inferSelect &
  const remaining=item.balanceAfter!==null&&Number.isSafeInteger(item.balanceAfter)?item.balanceAfter:null;
  const statement=briefNotificationDescription(item.description);
  const action=item.type==='income'?`تم إضافة مبلغ ${formatMoney(item.amount)} جنيه.`:isSettlement(item)?`تمت تسوية مبلغ ${formatMoney(item.amount)} جنيه.`:`${item.method&&isCashExpense({type:item.type,method:item.method})?'تم خصم مبلغ':'تم تسجيل مصروف بقيمة'} ${formatMoney(item.amount)} جنيه.`;
- const body=item.type==='low_balance'?`رصيد الخزنة ${formatMoney(item.amount)} ج.م، أقل من ٥٠٠٠ جنيه.`:[action,statement?`البيان: ${statement}`:'',remaining!==null?`الرصيد الحالي: ${formatMoney(remaining)} جنيه.`:'','شكرًا لاستخدامكم بُنيان.'].filter(Boolean).join('\n');
+ const body=item.type==='low_balance'?`الرصيد الحالي ${formatMoney(item.amount)} جنيه.`:[action,statement||'',remaining!==null?`الرصيد الحالي ${formatMoney(remaining)} جنيه.`:''].filter(Boolean).join('\n');
  return {id:item.id,entryId:item.entryId,type:item.type,title,body,amount:item.amount,balanceAfter:remaining,date:item.date,description:item.description,party:item.party,version:item.version,deleted:item.deleted,updatedAt:item.updatedAt};
 }
 export async function activePushSubscription(subscription:typeof pushSubscriptions.$inferSelect){
