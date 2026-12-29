@@ -79,6 +79,11 @@
 /* One ledger presentation for the shared administrator and owner workspace. */
 @media screen{.transactions .desktop-ledger-table,.owner-expanded-records{display:none!important}.transactions .compact-entries,.owner-section-content .compact-entries{display:grid!important;gap:8px}.statement-toolbar>div{display:flex!important}.reference-header-add{display:inline-flex!important}}
 
+/* Focused overview and mobile-first actions */
+.monthly-summary{overflow:hidden}.monthly-summary .panel-heading{margin-bottom:0}.monthly-summary-caption{font-size:11px;color:#8a7965}.monthly-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 18px 18px}.monthly-summary-card{border:1px solid var(--line);border-radius:13px;padding:14px 15px;background:#fffdfb;display:flex;flex-direction:column;gap:11px}.monthly-summary-card span{display:flex;align-items:center;gap:7px;font-size:12px;color:#786754}.monthly-summary-card strong{font-size:22px;color:#513b29}.monthly-summary-card small{font-size:10px;font-weight:500}.monthly-income{background:#fbf7f1}.monthly-expense{background:#fff8f3}.monthly-settlement{background:#f9f6f0}.monthly-summary-empty{padding:18px;color:#8a7965;font-size:12px}
+@media(max-width:700px){.monthly-summary-grid{grid-template-columns:1fr;gap:8px;padding:0 12px 12px}.monthly-summary-card{padding:11px 12px;flex-direction:row;justify-content:space-between;align-items:center;gap:8px}.monthly-summary-card strong{font-size:18px}.monthly-summary .panel-heading{padding:14px 13px}.monthly-summary-caption{font-size:9px}.reference-header-add{position:fixed!important;inset-inline-end:15px;bottom:88px;z-index:40;width:49px;height:49px;border-radius:50%;box-shadow:0 8px 20px #4a321c2c;background:#7b542d!important;color:#fff!important}.client-entry-shortcuts{position:sticky;bottom:78px;z-index:25;background:#fffdfb;padding:7px 0;border-radius:12px}.client-entry-shortcuts .primary{box-shadow:0 4px 15px #4a321c18}}
+
 @media screen and (min-width:801px){.transactions .compact-entries,.owner-section-content .compact-entries{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 @media screen and (max-width:800px){.reference-home>.audit-entry-shortcuts{display:none!important}}
+
